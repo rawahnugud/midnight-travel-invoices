@@ -119,6 +119,8 @@ return [
     'print_save_pdf' => 'Print / Save as PDF',
     'unit_price_print' => 'Unit price',
     'tax_id' => 'Tax ID',
+    'verification_heading' => 'Important Verification Notice',
+    'verification_notice' => 'Scan the QR code before payment or reimbursement. Cancelled invoices are invalid. This invoice is not proof of payment or travel.',
     'thank_you' => 'Thank you for your business.',
 
     // Login

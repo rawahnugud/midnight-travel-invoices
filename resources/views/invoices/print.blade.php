@@ -164,7 +164,10 @@
 
     <footer class="invoice-print-footer with-verification">
       <div>
-        <p class="thanks">{{ __('messages.thank_you') }}</p>
+        <p class="verification-notice">
+          <strong>{{ __('messages.verification_heading') }}</strong>
+          {{ __('messages.verification_notice') }}
+        </p>
         <p class="company">{{ $company }}</p>
         @if($details->address || $details->phone || $details->email)
         <p class="contact">
