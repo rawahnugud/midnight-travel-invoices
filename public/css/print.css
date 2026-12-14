@@ -390,6 +390,12 @@ body.print-body {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.invoice-print-footer .thanks {
+  margin: 0 0 0.15rem;
+  font-size: 9pt;
+  font-style: italic;
+  color: #475569;
+}
 .invoice-print-footer .verification-notice {
   margin: 0 0 0.35rem;
   font-size: 9pt;
