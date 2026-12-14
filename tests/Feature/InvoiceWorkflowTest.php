@@ -218,6 +218,34 @@ class InvoiceWorkflowTest extends TestCase
         $this->get($print)->assertOk()->assertDontSeeText('002-AE')->assertDontSeeText('001-SD');
     }
 
+    public function test_missing_signed_invoice_warns_in_both_languages(): void
+    {
+        $link = \Illuminate\Support\Facades\URL::signedRoute('invoice.verify', ['id' => 999999], null, false);
+        $this->get($link)->assertStatus(410)->assertSeeText('Do not pay or reimburse')
+            ->assertSeeText('يرجى عدم السداد')->assertDontSeeText('CANCELLED INVOICE');
+        $this->get($link.'x')->assertNotFound();
+    }
+
+    public function test_recycling_preserves_qr_and_admin_restoration_keeps_invoice_cancelled(): void
+    {
+        $invoice = Invoice::where('status', 'pending')->sole();
+        $link = \Illuminate\Support\Facades\URL::signedRoute('invoice.verify', ['id' => $invoice->id], null, false);
+        $admin = User::where('role', 'admin')->sole();
+        $restore = route('invoices.restore', $invoice);
+        $this->actingAs($invoice->creator)->delete(route('invoices.destroy', $invoice))->assertRedirect();
+        $this->get(route('invoices.bin'))->assertForbidden();
+        $this->post($restore)->assertForbidden();
+        $this->get(route('invoices.edit', $invoice))->assertNotFound();
+        $this->get(route('invoices.print', $invoice))->assertNotFound();
+        $this->get($link)->assertOk()->assertSeeText('CANCELLED INVOICE');
+        $this->actingAs($admin)->get(route('invoices.bin'))->assertOk()->assertSeeText($invoice->invoice_number);
+        $this->post($restore)->assertRedirect(route('invoices.index', ['filter' => 'cancelled']));
+        $this->post($restore)->assertRedirect();
+        $this->assertDatabaseCount('invoice_restorations', 1);
+        $this->assertDatabaseMissing('invoice_removals', ['invoice_id' => $invoice->id]);
+        $this->get($link)->assertOk()->assertSeeText('CANCELLED INVOICE');
+    }
+
     public function test_cancelled_qr_shows_both_languages_and_only_recorded_times(): void
     {
         $invoice = Invoice::firstOrFail();

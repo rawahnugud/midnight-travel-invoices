@@ -168,9 +168,11 @@ class InvoiceController extends Controller
         if (! $user->isAdmin() && ! $user->isViewer() && $invoice->created_by !== $user->id) {
             abort(403);
         }
+        $removed = DB::table('invoice_removals')->where('invoice_id', $invoice->id)->exists();
+        abort_if($removed && !$user->isAdmin(), 404);
         $invoice->load(['lineItems', 'creator', $user->isAdmin() ? 'payments.reversedBy' : 'payments']);
         return view('invoices.view', ['invoice' => $invoice,
-            'removed' => DB::table('invoice_removals')->where('invoice_id', $invoice->id)->exists(),
+            'removed' => $removed,
         ]);
     }
 
@@ -227,14 +229,14 @@ class InvoiceController extends Controller
         }
         DB::transaction(function () use ($invoice, $request) {
             $locked = $invoice->lockForPaymentUpdate();
-            if (! $locked->payments()->exists()) {
-                $locked->delete();
-                return;
+            if ($locked->payments()->exists()) {
+                abort_unless($locked->status === 'cancelled' && ! $locked->payments()->active()->exists(),
+                    409, __('messages.invoice_receipts_locked'));
+                abort_unless($request->user()->isAdmin(), 403);
+            } elseif ($locked->status !== 'cancelled') {
+                $locked->update(['status' => 'cancelled']);
             }
 
-            abort_unless($locked->status === 'cancelled' && ! $locked->payments()->active()->exists(),
-                409, __('messages.invoice_receipts_locked'));
-            abort_unless($request->user()->isAdmin(), 403);
             $removals = DB::table('invoice_removals');
             if (! (clone $removals)->where('invoice_id', $locked->id)->exists()) {
                 $removals->insert([
@@ -245,6 +247,40 @@ class InvoiceController extends Controller
             }
         }, 5);
         return redirect()->route('invoices.index')->with('success', __('messages.invoice_deleted'));
+    }
+
+    public function recycleBin()
+    {
+        $invoices = DB::table('invoice_removals as r')
+            ->join('invoices as i', 'i.id', '=', 'r.invoice_id')
+            ->join('users as u', 'u.id', '=', 'r.removed_by')
+            ->select('i.id', 'i.invoice_number', 'i.customer_name', 'r.removed_at', 'u.username')
+            ->orderByDesc('r.removed_at')->orderByDesc('i.id')->paginate(20);
+
+        return view('invoices.bin', compact('invoices'));
+    }
+
+    public function restore(Request $request, Invoice $invoice)
+    {
+        DB::transaction(function () use ($request, $invoice) {
+            $locked = $invoice->lockForPaymentUpdate();
+            $removal = DB::table('invoice_removals')->where('invoice_id', $locked->id)->first();
+            if (!$removal) {
+                return;
+            }
+            abort_unless($locked->status === 'cancelled' && !$locked->payments()->active()->exists(), 409);
+            DB::table('invoice_restorations')->insert([
+                'invoice_id' => $locked->id,
+                'removed_by' => $removal->removed_by,
+                'removed_at' => $removal->removed_at,
+                'restored_by' => $request->user()->id,
+                'restored_at' => now(),
+            ]);
+            DB::table('invoice_removals')->where('invoice_id', $locked->id)->delete();
+        }, 5);
+
+        return redirect()->route('invoices.index', ['filter' => 'cancelled'])
+            ->with('success', __('messages.restored_cancelled'));
     }
 
     public function cancel(Invoice $invoice)
@@ -266,6 +302,7 @@ class InvoiceController extends Controller
 
     private function ensureEditable(Invoice $invoice): void
     {
+        abort_unless(Invoice::listed()->whereKey($invoice->id)->exists(), 404);
         abort_if($invoice->payments()->exists(), 409, __('messages.invoice_receipts_locked'));
     }
 
@@ -275,6 +312,7 @@ class InvoiceController extends Controller
         if (! $user->isAdmin() && ! $user->isViewer() && $invoice->created_by !== $user->id) {
             abort(403);
         }
+        abort_unless(Invoice::listed()->whereKey($invoice->id)->exists(), 404);
         $invoice->load('lineItems');
         return response()
             ->view('invoices.print', ['invoice' => $invoice])

@@ -5,7 +5,7 @@
   $details = $business->invoiceDetails($invoice->branch);
   $activePage = 'invoices';
   $pageTitle = __('messages.invoice') . ' ' . $invoice->invoice_number;
-  $canEdit = $user && ($user->isAdmin() || ($user->isStaff() && $invoice->created_by === $user->id));
+  $canEdit = !$removed && $user && ($user->isAdmin() || ($user->isStaff() && $invoice->created_by === $user->id));
   $payments = $invoice->payments;
   $activePayments = $payments->whereNull('reversed_at');
   $latestActive = $invoice->latestActivePayment();
@@ -22,7 +22,11 @@
     <h2>{{ $invoice->invoice_number }}</h2>
     <p class="text-muted" style="margin:0.25rem 0 0 0; font-size:0.9rem;">{{ $companyName }}</p>
     <div class="header-actions">
+      @if($removed)
+      <a href="{{ route('invoices.bin') }}" class="btn btn-outline btn-sm">{{ __('messages.recycle_bin') }}</a>
+      @else
       <a href="{{ route('invoices.print', $invoice) }}" target="_blank" class="btn btn-primary btn-sm">{{ __('messages.print_pdf') }}</a>
+      @endif
       @if($canRecord)
       <a href="#record-payment" class="btn btn-outline btn-sm">{{ __($historicalPayment ? 'messages.confirm_existing_payment' : 'messages.record_payment') }}</a>
       @elseif($isAdmin && $latestActive && $invoice->status === 'paid')

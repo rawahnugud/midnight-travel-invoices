@@ -1,7 +1,7 @@
 @php
-  $issuer = $invoice->issuerName($business);
-  $logo = $business?->invoiceLogoPath($invoice->branch) ?: $business?->login_logo_path;
-  $cancelled = $invoice->status === 'cancelled';
+  $issuer = $invoice?->issuerName($business) ?? $business?->company_name ?? __('messages.app_name');
+  $logo = $business?->invoiceLogoPath($invoice?->branch) ?: $business?->login_logo_path;
+  $cancelled = $invoice?->status === 'cancelled';
 @endphp
 <!doctype html>
 <html lang="{{ app()->getLocale() }}" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
@@ -70,11 +70,24 @@
         <bdi>{{ $issuer }}</bdi>
       </div>
     </header>
-    @if($cancelled)
+    @if(!$invoice)
+      <h2><bdi lang="en">UNABLE TO VERIFY</bdi> <bdi lang="ar">تعذّر التحقق من الفاتورة</bdi></h2>
+      <section class="notice">
+        <div lang="en" dir="ltr">
+          <p><strong>Do not pay or reimburse against this invoice.</strong></p>
+          <p>The original invoice record is unavailable. Contact Midnight Travel directly before processing any claim.</p>
+        </div>
+        <div lang="ar" dir="rtl">
+          <p><strong>يرجى عدم السداد أو صرف أي تعويض بموجب هذه الفاتورة.</strong></p>
+          <p>سجل الفاتورة الأصلي غير متاح. يرجى التواصل مباشرة مع وكالة ميد نايت للسفر والسياحة قبل اعتماد أي مطالبة.</p>
+        </div>
+      </section>
+    @elseif($cancelled)
       <h2 id="cancelled-heading"><bdi lang="en">CANCELLED INVOICE</bdi> <bdi lang="ar">فاتورة ملغاة</bdi></h2>
     @else
       <p class="compare">{{ __('messages.verify_compare') }}</p>
     @endif
+    @if($invoice)
     <dl>
       <div><dt>{{ __('messages.invoice_number') }}</dt><dd><bdi>{{ $invoice->invoice_number }}</bdi></dd></div>
       <div><dt>{{ __('messages.invoice_date') }}</dt><dd><bdi>{{ $invoice->invoice_date->format('Y-m-d') }}</bdi></dd></div>
@@ -83,6 +96,7 @@
         <div><dt>{{ __('messages.status') }}</dt><dd>{{ __('messages.'.$invoice->status) }}</dd></div>
       @endunless
     </dl>
+    @endif
     @if($cancelled)
     <section class="notice" aria-labelledby="cancelled-heading">
       <div lang="en" dir="ltr">
@@ -94,8 +108,11 @@
         <p>تُخلي وكالة ميد نايت للسفر والسياحة مسؤوليتها عن أي استخدام غير مصرح به أو تقديم مضلل لهذه الفاتورة بعد إلغائها، وذلك في حدود ما يسمح به القانون المعمول به.</p>
       </div>
     </section>
-    @php($contact = $business?->invoiceDetails($invoice->branch))
+    @endif
+    @if(!$invoice || $cancelled)
+    @php($contact = $business?->invoiceDetails($invoice?->branch))
     <footer class="verification-info">
+      @if($cancelled)
       <p>Cancelled at / <bdi lang="ar">وقت الإلغاء</bdi><br>
         @if($invoice->cancelled_at)
           <bdi dir="ltr">{{ $invoice->cancelled_at->utc()->format('Y-m-d H:i:s') }} UTC</bdi>
@@ -103,7 +120,8 @@
           Time not recorded / <bdi lang="ar">لم يُسجّل وقت الإلغاء</bdi>
         @endif
       </p>
-      <p>Verified at / <bdi lang="ar">وقت التحقق</bdi><br>
+      @endif
+      <p>{{ $invoice ? 'Verified at' : 'Checked at' }} / <bdi lang="ar">وقت التحقق</bdi><br>
         <bdi dir="ltr">{{ now()->utc()->format('Y-m-d H:i:s') }} UTC</bdi>
       </p>
       @if($contact?->phone || $contact?->email)

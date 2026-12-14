@@ -10,9 +10,9 @@ class VerifyInvoiceController extends Controller
     public function __invoke(Request $request, string $id)
     {
         abort_unless($request->hasValidSignature(false), 404);
-        $invoice = Invoice::with('lineItems')->findOrFail($id);
+        $invoice = Invoice::with('lineItems')->find($id);
 
-        return response()->view('invoices.verify', ['invoice' => $invoice])
+        return response()->view('invoices.verify', ['invoice' => $invoice], $invoice ? 200 : 410)
             ->header('Cache-Control', 'private, no-store')
             ->header('Referrer-Policy', 'no-referrer')
             ->header('X-Robots-Tag', 'noindex, nofollow');
