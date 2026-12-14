@@ -218,6 +218,31 @@ class InvoiceWorkflowTest extends TestCase
         $this->get($print)->assertOk()->assertDontSeeText('002-AE')->assertDontSeeText('001-SD');
     }
 
+    public function test_cancelled_qr_shows_both_languages_and_only_recorded_times(): void
+    {
+        $invoice = Invoice::firstOrFail();
+        $invoice->update(['status' => 'pending', 'branch' => 'SD']);
+        $link = \Illuminate\Support\Facades\URL::signedRoute('invoice.verify', ['id' => $invoice->id], null, false);
+        $this->get($link)->assertOk()->assertDontSeeText('CANCELLED INVOICE');
+        $this->freezeTime();
+        $invoice->update(['status' => 'cancelled']);
+        $stamp = now()->utc()->format('Y-m-d H:i:s').' UTC';
+        $this->travel(1)->hour();
+        $invoice->update(['notes' => 'Private note']);
+        foreach (['en', 'ar'] as $language) {
+            $this->withSession(['locale' => $language])->get($link)->assertOk()
+                ->assertSeeText('CANCELLED INVOICE')->assertSeeText('فاتورة ملغاة')
+                ->assertSeeText('Midnight Travel disclaims liability')->assertSeeText('تُخلي وكالة')
+                ->assertSeeText($stamp)->assertSeeText(now()->utc()->format('Y-m-d H:i:s').' UTC')
+                ->assertDontSeeText('Private note')->assertDontSeeText($invoice->customer_name);
+        }
+        Invoice::whereKey($invoice->id)->update(['cancelled_at' => null]);
+        $this->get($link)->assertSeeText('Time not recorded')->assertDontSeeText($stamp);
+        $invoice->update(['status' => 'pending']);
+        $this->get($link)->assertDontSeeText('CANCELLED INVOICE');
+        $this->travelBack();
+    }
+
     public function test_guest_can_verify_signed_invoices_for_every_issuer(): void
     {
         $invoice = Invoice::firstOrFail();

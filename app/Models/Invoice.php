@@ -24,9 +24,19 @@ class Invoice extends Model
     protected $casts = [
         'invoice_date' => 'date',
         'due_date' => 'date',
+        'cancelled_at' => 'datetime',
         'tax_rate' => 'decimal:2',
         'discount_amount' => 'decimal:2',
     ];
+
+    protected static function booted(): void
+    {
+        static::saving(function (Invoice $invoice) {
+            if ($invoice->isDirty('status') && ($invoice->status === 'cancelled' || $invoice->getOriginal('status') === 'cancelled')) {
+                $invoice->cancelled_at = $invoice->status === 'cancelled' ? now() : null;
+            }
+        });
+    }
 
     public function issuerName(?BusinessSetting $business): string
     {
