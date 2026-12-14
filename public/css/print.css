@@ -396,12 +396,6 @@ body.print-body {
   line-height: 1.35;
   color: #334155;
 }
-.verification-notice strong {
-  display: block;
-  color: #85144b;
-  print-color-adjust: exact;
-  -webkit-print-color-adjust: exact;
-}
 .invoice-print-footer .company {
   font-weight: 600;
   color: #475569;
