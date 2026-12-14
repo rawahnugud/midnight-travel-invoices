@@ -386,11 +386,21 @@ body.print-body {
   font-size: 0.75rem;
   color: #94a3b8;
 }
-.invoice-print-footer .thanks {
-  font-style: italic;
-  margin: 0 0 0.2rem;
-  color: #64748b;
-  font-size: 0.8rem;
+.invoice-print-footer.with-verification > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.invoice-print-footer .verification-notice {
+  margin: 0 0 0.35rem;
+  font-size: 9pt;
+  line-height: 1.35;
+  color: #334155;
+}
+.verification-notice strong {
+  display: block;
+  color: #85144b;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
 }
 .invoice-print-footer .company {
   font-weight: 600;
