@@ -42,6 +42,8 @@ Route::middleware('auth')->group(function () {
     Route::resource('invoices', InvoiceController::class)->only(['index', 'show']);
 
     Route::middleware('role:admin')->group(function () {
+        Route::get('/recycle-bin', [InvoiceController::class, 'recycleBin'])->name('invoices.bin');
+        Route::post('/invoices/{invoice}/restore', [InvoiceController::class, 'restore'])->name('invoices.restore');
         Route::get('/bank-letters/{letter}/copy', [BankLetterController::class, 'copy'])->name('letters.copy');
         Route::get('/bank-letters/{letter}/print', [BankLetterController::class, 'print'])->name('letters.print');
         Route::get('/bank-letters', [BankLetterController::class, 'index'])->name('letters.index');
