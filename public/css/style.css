@@ -620,6 +620,19 @@ a.pagination-link:hover { background: var(--mt-off-white); color: var(--mt-dark)
   font: inherit; padding: .35rem .85rem; cursor: pointer;
 }
 .invoice-filter-row button[aria-pressed="true"] { background: var(--mt-accent); border-color: var(--mt-accent); color: white; font-weight: 600; }
+.invoice-filter-row .cancelled-filter {
+  margin-inline-start: auto;
+  color: #991b1b;
+  border-color: #fecaca;
+  background: #fff5f5;
+}
+.invoice-filter-row .cancelled-filter[aria-pressed="true"] {
+  background: #991b1b;
+  border-color: #991b1b;
+}
+@media (max-width: 768px) {
+  .invoice-filter-row .cancelled-filter { margin-inline-start: 0; }
+}
 .invoice-row-actions { flex-wrap: nowrap; }
 .invoice-row-actions summary { color: var(--mt-accent); cursor: pointer; padding: .5rem .25rem; }
 .invoice-row-actions details[open] > .btn, .invoice-row-actions details[open] form { display: block; }

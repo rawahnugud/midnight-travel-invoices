@@ -6,7 +6,10 @@ return [
     'select_balance_customer' => 'Select a customer to see their pending invoices.',
     'no_pending_customer' => 'No pending invoices found for this name.',
 
-    'invoice_search' => 'Invoice number or customer name',
+    'invoice_search' => 'Invoice number, customer name or PNR',
+    'current_invoices' => 'Current',
+    'only_cancelled' => 'Only cancelled invoices match this view.',
+    'view_cancelled' => 'View cancelled invoices',
     'search' => 'Search',
     'finish_payment' => 'Invoice saved. Record the payment below to issue its receipt.',
     'default_sudan' => 'Sudan (default)',

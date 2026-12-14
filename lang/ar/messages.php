@@ -6,7 +6,10 @@ return [
     'select_balance_customer' => 'اختر العميل لعرض فواتيره المعلّقة.',
     'no_pending_customer' => 'لا توجد فواتير معلّقة بهذا الاسم.',
 
-    'invoice_search' => 'رقم الفاتورة أو اسم العميل',
+    'invoice_search' => 'رقم الفاتورة أو اسم العميل أو رمز الحجز (PNR)',
+    'current_invoices' => 'غير الملغاة',
+    'only_cancelled' => 'جميع الفواتير المطابقة ملغاة.',
+    'view_cancelled' => 'عرض الفواتير الملغاة',
     'search' => 'بحث',
     'finish_payment' => 'تم حفظ الفاتورة. سجّل الدفعة أدناه لإصدار الإيصال.',
     'default_sudan' => 'السودان (الافتراضي)',

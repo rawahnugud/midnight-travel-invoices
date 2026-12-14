@@ -25,9 +25,12 @@
         <button type="submit" name="filter" value="{{ $filter }}" class="btn btn-outline">{{ __('messages.search') }}</button>
       </div>
       <div class="invoice-filter-row" role="group" aria-label="{{ __('messages.status') }}">
-        @foreach(['all' => 'all_invoices', 'pending' => 'pending', 'draft' => 'draft', 'paid' => 'paid', 'cancelled' => 'cancelled'] as $value => $label)
+        @foreach(['current' => 'current_invoices', 'pending' => 'pending', 'draft' => 'draft', 'paid' => 'paid', 'all' => 'all_invoices'] as $value => $label)
         <button type="submit" name="filter" value="{{ $value }}" class="btn btn-sm {{ $status === $value ? 'btn-primary' : 'btn-outline' }}" aria-pressed="{{ $status === $value ? 'true' : 'false' }}">{{ __('messages.'.$label) }}</button>
         @endforeach
+        <button type="submit" name="filter" value="cancelled" class="btn btn-sm cancelled-filter" aria-pressed="{{ $status === 'cancelled' ? 'true' : 'false' }}">
+          {{ __('messages.cancelled') }} ({{ $cancelledCount }})
+        </button>
       </div>
       @if($status === 'pending')
       <div class="invoice-filter-row invoice-payment-filters" role="group" aria-label="{{ __('messages.payment_status') }}">
@@ -36,7 +39,7 @@
         @endforeach
       </div>
       @endif
-      @if($search !== '' || $filter !== 'all')
+      @if($search !== '' || $filter !== 'current')
       <a href="{{ route('invoices.index') }}">{{ __('messages.clear_filters') }}</a>
       @endif
     </form>
@@ -111,7 +114,10 @@
     @endif
     @else
     <p class="empty-state">
-      @if($search !== '' || $filter !== 'all')
+      @if($filter === 'current' && $cancelledCount > 0)
+      {{ __('messages.only_cancelled') }}
+      <a href="{{ route('invoices.index', ['filter' => 'cancelled', 'q' => $search]) }}">{{ __('messages.view_cancelled') }} ({{ $cancelledCount }})</a>
+      @elseif($search !== '' || $filter !== 'current')
       {{ __('reports.no_matches') }}
       @elseif($user && in_array($user->role, ['admin', 'staff']))
       {{ __('messages.no_invoices_yet') }} <a href="{{ route('invoices.create') }}">{{ __('messages.create_first_invoice') }}</a>.

@@ -520,12 +520,12 @@ class InvoiceWorkflowTest extends TestCase
         $this->get(route('invoices.print', $invoice))->assertOk()->assertSeeText(__('messages.cancelled'));
         $this->assertSame($receipt->id, $invoice->payments()->sole()->id);
         $this->actingAs($invoice->creator)->delete(route('invoices.destroy', $invoice))->assertForbidden();
-        $this->actingAs($admin)->get(route('invoices.index'))->assertOk()
+        $this->actingAs($admin)->get(route('invoices.index', ['filter' => 'cancelled']))->assertOk()
             ->assertSee('action="'.route('invoices.destroy', $invoice).'"', false);
         $this->get(route('invoices.show', $invoice))->assertOk()
             ->assertSee('action="'.route('invoices.destroy', $invoice).'"', false);
         $this->delete(route('invoices.destroy', $invoice))->assertRedirect(route('invoices.index'));
-        $this->get(route('invoices.index'))->assertOk()->assertDontSeeText($invoice->invoice_number);
+        $this->get(route('invoices.index', ['filter' => 'cancelled']))->assertOk()->assertDontSeeText($invoice->invoice_number);
         $this->get(route('reports.team'))->assertOk()->assertDontSeeText($invoice->invoice_number);
         $this->get(route('dashboard'))->assertOk()->assertDontSeeText($invoice->invoice_number);
         $this->delete(route('invoices.destroy', $invoice))->assertRedirect(route('invoices.index'));
@@ -654,6 +654,26 @@ class InvoiceWorkflowTest extends TestCase
         parse_str(parse_url($pages->url(2), PHP_URL_QUERY), $params);
         $this->assertSame('cancelled', $params['filter']);
         $this->assertSame($pending->customer_name, $params['q']);
+    }
+
+    public function test_current_list_separates_cancellations_and_scopes_pnr_matches(): void
+    {
+        $mine = Invoice::where('status', 'pending')->sole();
+        $other = Invoice::where('status', 'paid')->sole();
+        foreach ([$mine, $other] as $invoice) {
+            $invoice->update(['status' => 'cancelled']);
+            $invoice->lineItems()->firstOrFail()->update(['description' => 'Booking ABC123']);
+        }
+        $this->actingAs($mine->creator);
+        $this->get(route('invoices.index'))->assertOk()->assertDontSeeText($mine->invoice_number)
+            ->assertViewHas('cancelledCount', 1);
+        $this->get(route('invoices.index', ['q' => 'ABC123']))->assertSeeText(__('messages.only_cancelled'))
+            ->assertViewHas('cancelledCount', 1);
+        foreach (['cancelled', 'all'] as $filter) {
+            $this->get(route('invoices.index', ['q' => 'ABC123', 'filter' => $filter]))
+                ->assertSeeText($mine->invoice_number)->assertDontSeeText($other->invoice_number);
+        }
+        $this->get(route('invoices.index', ['q' => 'no-match']))->assertViewHas('cancelledCount', 0);
     }
 
     public function test_invoice_search_respects_staff_visibility_and_matches_literals(): void

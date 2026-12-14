@@ -27,25 +27,31 @@ class InvoiceController extends Controller
         }
 
         $search = trim($request->validate(['q' => 'nullable|string|max:255'])['q'] ?? '');
-        $filter = $request->query('filter', 'all');
-        if (!in_array($filter, ['all', 'pending', 'draft', 'paid', 'cancelled', 'unpaid', 'partially_paid'], true)) {
-            $filter = 'all';
+        if ($search !== '') {
+            $pattern = '%' . strtr($search, ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
+            $query->where(fn ($match) => $match
+                ->whereRaw("invoice_number LIKE ? ESCAPE '!'", [$pattern])
+                ->orWhereRaw("customer_name LIKE ? ESCAPE '!'", [$pattern])
+                ->orWhereHas('lineItems', fn ($items) => $items->where(fn ($item) => $item
+                    ->whereRaw("item_name LIKE ? ESCAPE '!'", [$pattern])
+                    ->orWhereRaw("description LIKE ? ESCAPE '!'", [$pattern]))));
+        }
+
+        $cancelledCount = (clone $query)->where('status', 'cancelled')->count();
+        $filter = $request->query('filter', 'current');
+        if (!in_array($filter, ['current', 'all', 'pending', 'draft', 'paid', 'cancelled', 'unpaid', 'partially_paid'], true)) {
+            $filter = 'current';
         }
         $status = in_array($filter, ['unpaid', 'partially_paid'], true) ? 'pending' : $filter;
-        if ($status !== 'all') {
+        if ($status === 'current') {
+            $query->where('status', '!=', 'cancelled');
+        } elseif ($status !== 'all') {
             $query->where('status', $status);
         }
         if ($filter === 'unpaid') {
             $query->whereDoesntHave('payments', fn ($payments) => $payments->active());
         } elseif ($filter === 'partially_paid') {
             $query->whereHas('payments', fn ($payments) => $payments->active());
-        }
-
-        if ($search !== '') {
-            $pattern = '%' . strtr($search, ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
-            $query->where(fn ($match) => $match
-                ->whereRaw("invoice_number LIKE ? ESCAPE '!'", [$pattern])
-                ->orWhereRaw("customer_name LIKE ? ESCAPE '!'", [$pattern]));
         }
 
         $symbols = ['USD' => '$', 'EUR' => '€', 'GBP' => '£', 'SDG' => 'SDG'];
@@ -57,7 +63,7 @@ class InvoiceController extends Controller
             return $inv;
         });
 
-        return view('invoices.list', compact('invoices', 'search', 'filter', 'status'));
+        return view('invoices.list', compact('invoices', 'search', 'filter', 'status', 'cancelledCount'));
     }
 
     public function create()
