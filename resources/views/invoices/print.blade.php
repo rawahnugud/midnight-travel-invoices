@@ -1,8 +1,10 @@
 @php
   $details = $business->invoiceDetails($invoice->branch);
   $company = $invoice->issuerName($business);
-  $currencySym = ['USD' => '$', 'EUR' => '€', 'GBP' => '£', 'SDG' => 'SDG'][$invoice->currency ?? 'USD'] ?? ($invoice->currency ?? 'USD') . ' ';
-  $invoiceHeaderColor = optional($business)->invoice_header_color ?? '#0f172a';
+  $currencyCode = $invoice->currency ?? 'USD';
+  $itemCount = $invoice->lineItems->count();
+  $density = $itemCount >= 9 ? 'dense' : ($itemCount >= 5 ? 'compact' : 'standard');
+  $invoiceHeaderColor = optional($business)->invoice_header_color ?? $business->primary_color ?? '#85144b';
   $logoPath = $business?->invoiceLogoPath($invoice->branch);
   $stampPath = $business?->invoiceStampPath($invoice->branch);
   $logoUrl = $logoPath ? url($logoPath) : null;
@@ -44,11 +46,11 @@
     <a href="{{ route('invoices.show', $invoice) }}" class="back-link">{{ __('messages.back_to_invoice') }}</a>
     <button type="button" class="btn-print" id="btn-print">{{ __('messages.print_save_pdf') }}</button>
   </div>
-  <div class="invoice-print">
+  <div class="invoice-print invoice-sheet" data-density="{{ $density }}">
     <header class="invoice-print-header">
       <div class="invoice-print-brand">
         @if($logoUrl)
-        <img src="{{ $logoUrl }}" alt="{{ $company }}" class="invoice-print-logo-img" width="160" height="44" fetchpriority="high">
+        <img src="{{ $logoUrl }}" alt="{{ $company }}" class="invoice-print-logo-img" width="180" height="48" fetchpriority="high">
         <p class="invoice-print-company-name">{{ $company }}</p>
         @else
         <span class="invoice-print-logo">{{ $company }}</span>
@@ -108,8 +110,8 @@
             @if($item->description)<span class="item-desc">— {{ $item->description }}</span>@endif
           </td>
           <td class="col-qty num">{{ number_format($item->quantity, 2) }}</td>
-          <td class="col-price num">{{ $currencySym }}{{ number_format($item->unit_price, 2) }}</td>
-          <td class="col-amount num">{{ $currencySym }}{{ number_format($item->quantity * $item->unit_price, 2) }}</td>
+          <td class="col-price num">{{ $currencyCode }} {{ number_format($item->unit_price, 2) }}</td>
+          <td class="col-amount num">{{ $currencyCode }} {{ number_format($item->quantity * $item->unit_price, 2) }}</td>
         </tr>
         @endforeach
       </tbody>
@@ -120,23 +122,23 @@
         <table class="invoice-print-totals">
           <tr>
             <td class="label">{{ __('messages.subtotal') }}</td>
-            <td class="num">{{ $currencySym }}{{ number_format($invoice->subtotal, 2) }}</td>
+            <td class="num">{{ $currencyCode }} {{ number_format($invoice->subtotal, 2) }}</td>
           </tr>
           @if($invoice->tax_rate > 0)
           <tr>
             <td class="label">{{ __('messages.tax') }} ({{ number_format($invoice->tax_rate, 1) }}%)</td>
-            <td class="num">{{ $currencySym }}{{ number_format($invoice->tax_amount, 2) }}</td>
+            <td class="num">{{ $currencyCode }} {{ number_format($invoice->tax_amount, 2) }}</td>
           </tr>
           @endif
           @if($invoice->discount_amount > 0)
           <tr>
             <td class="label">{{ __('messages.discount') }}</td>
-            <td class="num">−{{ $currencySym }}{{ number_format($invoice->discount_amount, 2) }}</td>
+            <td class="num">−{{ $currencyCode }} {{ number_format($invoice->discount_amount, 2) }}</td>
           </tr>
           @endif
           <tr class="grand-total-row">
             <td class="label">{{ __('messages.total') }}</td>
-            <td class="num">{{ $currencySym }}{{ number_format($invoice->total, 2) }}</td>
+            <td class="num">{{ $currencyCode }} {{ number_format($invoice->total, 2) }}</td>
           </tr>
         </table>
       </div>

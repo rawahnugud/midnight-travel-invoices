@@ -491,3 +491,66 @@ body.print-body {
   .invoice-print-totals td.num { padding-inline-start: 0.5rem; }
   .invoice-print-table td { overflow-wrap: anywhere; }
 }
+
+/* Invoice sheets only. Receipts share this stylesheet. */
+@page customer-invoice { size: A4 portrait; margin: 12mm; }
+.invoice-sheet {
+  --row-padding: 0.42rem;
+  --section-gap: 0.85rem;
+  --item-size: 10.5pt;
+  line-height: 1.35;
+}
+.invoice-sheet[data-density="compact"] {
+  --row-padding: 0.3rem;
+  --section-gap: 0.6rem;
+  --item-size: 10pt;
+}
+.invoice-sheet[data-density="dense"] {
+  --row-padding: 0.18rem;
+  --section-gap: 0.4rem;
+  --item-size: 9.25pt;
+  line-height: 1.24;
+}
+.invoice-sheet .invoice-print-header,
+.invoice-sheet .invoice-print-parties { margin-bottom: var(--section-gap); }
+.invoice-sheet .invoice-print-brand { flex-shrink: 1; min-width: 0; }
+.invoice-sheet .invoice-print-logo-img { max-width: 100%; object-position: left center; }
+[dir="rtl"] .invoice-sheet .invoice-print-logo-img { object-position: right center; }
+.invoice-sheet .invoice-print-tagline { margin-bottom: 0; }
+.invoice-sheet .invoice-print-label,
+.invoice-sheet .invoice-print-meta dt { color: #64748b; font-size: 8pt; }
+.invoice-sheet .invoice-print-meta dd { font-weight: 600; }
+.invoice-sheet :is(.invoice-print-brand, .invoice-print-parties, .col-item, .invoice-print-extra) {
+  overflow-wrap: anywhere;
+}
+.invoice-sheet .invoice-print-table { font-size: var(--item-size); }
+.invoice-sheet .invoice-print-table th { padding: .35rem .5rem; font-size: 8pt; }
+.invoice-sheet .invoice-print-table td { padding: var(--row-padding) .5rem; border-color: #dce1e8; }
+.invoice-sheet .item-name { font-weight: 600; color: #292a30; }
+.invoice-sheet .item-desc { margin-top: .06rem; color: #59657b; }
+.invoice-sheet td.num { direction: ltr; unicode-bidi: isolate; }
+.invoice-sheet .invoice-print-totals { width: 18rem; }
+.invoice-sheet .invoice-print-totals .grand-total-row td { background: white; font-size: 14pt; }
+.invoice-sheet .invoice-print-footer .thanks {
+  color: var(--invoice-header, #85144b);
+  font-size: 10pt;
+  margin-bottom: .35rem;
+}
+.invoice-sheet .invoice-print-footer .contact { color: #64748b; }
+@media print, screen and (min-width: 761px) {
+  .invoice-sheet td.num { white-space: nowrap; }
+  .invoice-sheet[data-density="dense"] .invoice-print-stamp { width: 26mm; }
+  .invoice-sheet[data-density="dense"] .invoice-print-parties p { font-size: 9pt; margin-bottom: 0; }
+}
+@media print {
+  .invoice-sheet { page: customer-invoice; }
+  .invoice-sheet thead { display: table-header-group; }
+  .invoice-sheet .invoice-print-table tbody tr:last-child,
+  .invoice-sheet .invoice-print-totals-stamp-wrap { break-after: avoid; }
+  .invoice-sheet .invoice-print-footer { break-before: avoid; }
+}
+@media screen and (max-width: 760px) {
+  .invoice-sheet .invoice-print-header { flex-wrap: wrap; }
+  .invoice-sheet .invoice-print-table :is(td, th) { padding-inline: .22rem; overflow-wrap: anywhere; }
+  .invoice-sheet .invoice-print-totals { width: auto; }
+}
