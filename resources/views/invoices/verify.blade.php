@@ -132,6 +132,7 @@
       @endif
     </footer>
     @endif
+    <p class="compare"><small>{{ __('checks.notice') }}</small></p>
   </main>
 </body>
 </html>

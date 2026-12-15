@@ -218,6 +218,53 @@ class InvoiceWorkflowTest extends TestCase
         $this->get($print)->assertOk()->assertDontSeeText('002-AE')->assertDontSeeText('001-SD');
     }
 
+    public function test_invoice_checks_distinguish_visits_and_restrict_history_to_admins(): void
+    {
+        $invoice = Invoice::where('status', 'pending')->sole();
+        $other = Invoice::where('status', 'paid')->sole();
+        $sign = fn ($id) => \Illuminate\Support\Facades\URL::signedRoute('invoice.verify', ['id' => $id], null, false);
+        $link = $sign($invoice->id);
+        $history = route('invoices.checks');
+        $this->get($history)->assertRedirect();
+        $this->get($link.'x')->assertNotFound();
+        $this->call('HEAD', $link)->assertOk();
+        $this->assertDatabaseCount('invoice_checks', 0);
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-15 23:05:10 UTC'));
+        $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.80'])->get($link, [
+            'User-Agent' => 'Android Chrome/125', 'Accept-Language' => 'ar-SD,en',
+        ])->assertOk()->assertDontSee('192.0.2.');
+        $this->assertDatabaseHas('invoice_checks', [
+            'invoice_id' => $invoice->id, 'result' => 'pending', 'kind' => 'public',
+            'network' => '192.0.2.0/24', 'language' => 'ar-SD', 'client' => 'Chrome · Android',
+        ]);
+        $invoice->update(['status' => 'cancelled']);
+        $this->get($link)->assertOk();
+        $this->get($sign($other->id), ['User-Agent' => 'ExampleBot'])->assertOk();
+        $this->get($sign(99999))->assertStatus(410);
+        $this->actingAs($invoice->creator)->get($history)->assertForbidden();
+        $this->get($sign($other->id))->assertOk();
+        $this->assertDatabaseCount('invoice_checks', 5);
+        $this->actingAs(User::where('role', 'admin')->sole());
+        $this->get($history.'?filter=unseen')->assertOk()->assertSeeText($other->invoice_number)
+            ->assertDontSeeText($invoice->invoice_number);
+        $this->get($history.'?filter=warnings')->assertOk()->assertSeeText(__('checks.missing'))
+            ->assertSeeText($invoice->invoice_number)->assertDontSeeText($other->invoice_number);
+        $this->get($history.'?date=2026-12-16&invoice='.$invoice->id)->assertOk()
+            ->assertSeeText('2026-12-16 01:05:10')->assertSeeText(__('messages.pending'))
+            ->assertSeeText(__('messages.cancelled'))->assertDontSeeText($other->invoice_number);
+        $this->get($history.'?date=2026-12-15')->assertDontSeeText($invoice->invoice_number);
+        $this->travelBack();
+    }
+
+    public function test_unavailable_log_does_not_block_verification(): void
+    {
+        $invoice = Invoice::firstOrFail();
+        $invoice->update(['status' => 'cancelled']);
+        \Illuminate\Support\Facades\Schema::drop('invoice_checks');
+        $link = \Illuminate\Support\Facades\URL::signedRoute('invoice.verify', ['id' => $invoice->id], null, false);
+        $this->get($link)->assertOk()->assertSeeText('CANCELLED INVOICE');
+    }
+
     public function test_missing_signed_invoice_warns_in_both_languages(): void
     {
         $link = \Illuminate\Support\Facades\URL::signedRoute('invoice.verify', ['id' => 999999], null, false);
