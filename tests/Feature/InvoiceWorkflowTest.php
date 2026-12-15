@@ -293,6 +293,28 @@ class InvoiceWorkflowTest extends TestCase
         $this->get($link)->assertOk()->assertSeeText('CANCELLED INVOICE');
     }
 
+    public function test_paid_verification_displays_current_status_without_private_details(): void
+    {
+        $invoice = Invoice::where('status', 'paid')->sole();
+        $link = \Illuminate\Support\Facades\URL::signedRoute('invoice.verify', ['id' => $invoice->id], null, false);
+        $this->freezeTime();
+        foreach (['en', 'ar'] as $locale) {
+            $this->withSession(['locale' => $locale])->get($link)->assertOk()
+                ->assertSeeText('Paid in full')->assertSeeText('مدفوعة بالكامل')
+                ->assertSeeText('Check again')->assertSeeText('إعادة التحقق')
+                ->assertSeeText($invoice->invoice_number)->assertSeeText('USD 345.00')
+                ->assertSeeText(now()->utc()->format('Y-m-d H:i:s').' UTC')
+                ->assertDontSeeText($invoice->customer_name)->assertDontSeeText($invoice->customer_email)
+                ->assertDontSeeText($invoice->notes);
+            $this->travel(1)->minute();
+        }
+        $invoice->update(['status' => 'pending']);
+        $this->get($link)->assertOk()->assertDontSeeText('Paid in full')->assertSeeText(__('messages.pending'));
+        $invoice->update(['status' => 'cancelled']);
+        $this->get($link)->assertOk()->assertDontSeeText('Paid in full')->assertSeeText('CANCELLED INVOICE');
+        $this->travelBack();
+    }
+
     public function test_cancelled_qr_shows_both_languages_and_only_recorded_times(): void
     {
         $invoice = Invoice::firstOrFail();
