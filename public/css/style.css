@@ -895,3 +895,62 @@ a.pagination-link:hover { background: var(--mt-off-white); color: var(--mt-dark)
   .signin-brand { gap: .5rem; }
   .signin-brand img { max-width: min(47%, 9.5rem); max-height: 3rem; }
 }
+
+/* New and edit invoice */
+.invoice-editor, .editor-sections, .editor-grid, .editor-line {
+  display:grid; gap:1rem; min-width:0;
+}
+.invoice-editor { grid-template-columns:minmax(0,1fr) clamp(19rem,24vw,23rem); align-items:start; }
+.invoice-editor .card, .invoice-editor .form-group { margin:0; min-width:0; }
+.editor-block { padding:1.2rem; }
+.editor-heading, .editor-heading h2, .editor-breakdown div {
+  display:flex; align-items:center; justify-content:space-between; gap:.6rem; flex-wrap:wrap;
+}
+.editor-heading { margin-bottom:1rem; }
+.editor-heading h2, .editor-grand h2 { margin:0; font-size:1rem; }
+.editor-heading svg { color:var(--mt-accent); width:1.25rem; height:1.25rem; }
+.editor-number { color:#59677b; font-size:.84rem; }
+.editor-grid { grid-template-columns:1.4fr 1fr 1fr; }
+.editor-grid:is(.editor-pair,.editor-adjustments) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.editor-optional summary { cursor:pointer; color:var(--mt-accent); font-weight:600; font-size:.9rem; }
+.editor-block > .editor-optional { margin-block-start:.85rem; }
+.editor-optional[open] summary, .invoice-editor .editor-status { margin:0 0 .85rem; }
+.editor-line {
+  grid-template-columns:minmax(0,1fr) 5rem minmax(10rem,21%) minmax(8rem,19%);
+  gap:.6rem .85rem; align-items:end;
+}
+.editor-line + .editor-line { margin-top:1rem; border-top:1px solid #e3e7ee; padding-top:1rem; }
+.invoice-editor .editor-line label, .editor-amount { display:grid; gap:.4rem; font-weight:600; font-size:.85rem; }
+.editor-line input { min-width:0; font-weight:400; }
+.editor-amount { font-variant-numeric:tabular-nums; text-align:end; }
+.editor-amount strong { min-height:40px; display:grid; align-items:center; font-size:1rem; overflow-wrap:anywhere; color:var(--mt-accent); }
+.editor-description { grid-column:1/4; }
+.editor-line .remove-line { justify-self:end; align-self:center; }
+.editor-line .remove-line:disabled { display:none; }
+.editor-grand {
+  padding:1.4rem; color:white; background:linear-gradient(115deg,transparent,#32001e45),var(--mt-accent);
+}
+.editor-grand output { display:block; margin-top:.35rem; font-size:1.55rem; font-weight:700; overflow-wrap:anywhere; }
+[dir=rtl] .editor-amount strong { text-align:start; }
+[dir=rtl] .editor-grand output { text-align:right; }
+.editor-adjustments { align-items:end; }
+.editor-breakdown { font-size:.91rem; margin:1.2rem 0; padding-top:.6rem; border-top:1px solid #e3e7ee; }
+.editor-breakdown div { padding:.35rem 0; }
+.editor-breakdown dd { margin:0; font-weight:600; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.editor-summary .btn-block { display:flex; width:100%; justify-content:center; min-height:42px; }
+.editor-summary .btn-text { margin-top:.4rem; }
+@media (min-width:1241px) and (min-height:660px) {
+  .editor-summary { position:sticky; top:5rem; }
+}
+@media (max-width:1240px) {
+  .invoice-editor { grid-template-columns:minmax(0,1fr); }
+}
+@media (max-width:760px) {
+  .editor-block { padding:1rem; }
+  .editor-grid, .editor-grid.editor-pair { grid-template-columns:minmax(0,1fr); gap:.75rem; }
+  .editor-line { grid-template-columns:minmax(0,1fr) minmax(0,1.65fr); }
+  .editor-line label:first-child, .editor-description { grid-column:1/-1; }
+  .editor-amount { grid-column:1/-1; display:flex; align-items:center; justify-content:space-between; }
+  .editor-line .remove-line { grid-column:1/-1; }
+  .invoice-editor .form-group :is(input,select,textarea) { font-size:1rem; min-height:44px; }
+}

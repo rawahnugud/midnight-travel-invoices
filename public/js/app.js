@@ -34,55 +34,60 @@
     });
   });
 
-  // Line items: add row, remove row, recalc totals
-  var form = one('#invoice-form');
-  if (form) {
-    var tbody = byId('line-items-tbody');
-    var addBtn = byId('add-line');
-    if (tbody && addBtn) {
-      var nextItemIndex = tbody.querySelectorAll('.line-item-row').length;
-      addBtn.addEventListener('click', function () {
-        var idx = nextItemIndex++;
-        var lab = form.getAttribute('data-label-item-desc') || 'Item / Description';
-        var phItem = form.getAttribute('data-placeholder-item') || 'Item name';
-        var phDesc = form.getAttribute('data-placeholder-desc') || 'Description';
-        var labQty = form.getAttribute('data-label-qty') || 'Qty';
-        var labPrice = form.getAttribute('data-label-unit-price') || 'Unit Price';
-        var labAmount = form.getAttribute('data-label-amount') || 'Amount';
-        var removeTxt = form.getAttribute('data-remove') || 'Remove';
-        var tr = document.createElement('tr');
-        tr.className = 'line-item-row';
-        tr.innerHTML =
-          '<td data-label="' + lab.replace(/"/g, '&quot;') + '"><input type="text" name="items[' + idx + '][item_name]" required placeholder="' + phItem.replace(/"/g, '&quot;') + '">' +
-          '<input type="text" name="items[' + idx + '][description]" placeholder="' + phDesc.replace(/"/g, '&quot;') + '" class="input-desc"></td>' +
-          '<td class="col-qty" data-label="' + labQty.replace(/"/g, '&quot;') + '"><input type="number" name="items[' + idx + '][quantity]" required min="0.01" step="0.01" value="1" class="input-qty"></td>' +
-          '<td class="col-price" data-label="' + labPrice.replace(/"/g, '&quot;') + '"><input type="number" name="items[' + idx + '][unit_price]" required min="0" step="0.01" class="input-price"></td>' +
-          '<td class="col-total" data-label="' + labAmount.replace(/"/g, '&quot;') + '"><span class="line-total">0</span></td>' +
-          '<td data-label=""><button type="button" class="btn btn-text btn-sm remove-line">' + removeTxt.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</button></td>';
-        tbody.appendChild(tr);
-        bindLineRow(tr);
-      });
-      tbody.addEventListener('click', function (e) {
-        if (e.target.classList.contains('remove-line')) {
-          var row = e.target.closest('tr');
-          if (tbody.querySelectorAll('.line-item-row').length > 1) row.remove();
-        }
-      });
-      function bindLineRow(row) {
-        var qty = one('.input-qty', row);
-        var price = one('.input-price', row);
-        var totalSpan = one('.line-total', row);
-        function update() {
-          var q = parseFloat(qty && qty.value) || 0;
-          var p = parseFloat(price && price.value) || 0;
-          if (totalSpan) totalSpan.textContent = (q * p).toFixed(2);
-        }
-        if (qty) qty.addEventListener('input', update);
-        if (price) price.addEventListener('input', update);
-        update();
-      }
-      all('.line-item-row', tbody).forEach(bindLineRow);
+  // Invoice editor. Keep fractional cents until the subtotal and tax are displayed.
+  var lines = byId('editor-lines');
+  if (lines) {
+    var editor = byId('invoice-form');
+    var nextIndex = lines.children.length;
+    var money = new Intl.NumberFormat('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+    function hundredths(input) {
+      return Math.round(Number(input.value) * 100);
     }
+
+    function refreshInvoice() {
+      var subtotal = 0;
+      all('.editor-line', lines).forEach(function (row) {
+        var amount = hundredths(one('.input-qty', row)) * hundredths(one('.input-price', row));
+        subtotal += amount;
+        one('.line-total', row).textContent = money.format(amount / 10000);
+        one('.remove-line', row).disabled = lines.children.length === 1;
+      });
+      var taxCents = Math.round(subtotal * hundredths(byId('tax_rate')) / 1000000);
+      var discountCents = hundredths(byId('discount_amount'));
+      byId('editor-subtotal').textContent = money.format(subtotal / 10000);
+      byId('editor-tax').textContent = money.format(taxCents / 100);
+      byId('editor-discount').textContent = money.format(discountCents / 100);
+      byId('editor-total').textContent = byId('currency').value + ' ' +
+        money.format((subtotal + (taxCents - discountCents) * 100) / 10000);
+    }
+
+    byId('add-line').addEventListener('click', function () {
+      var row = lines.firstElementChild.cloneNode(true);
+      all('input', row).forEach(function (input) {
+        input.name = input.name.replace(/^items\[\d+\]/, 'items[' + nextIndex + ']');
+        input.defaultValue = input.value = input.classList.contains('input-qty') ? '1' : '';
+      });
+      nextIndex++;
+      lines.appendChild(row);
+      refreshInvoice();
+      one('input', row).focus();
+    });
+    lines.addEventListener('click', function (event) {
+      if (event.target.matches('.remove-line') && lines.children.length > 1) {
+        var row = event.target.closest('.editor-line');
+        var neighbour = row.nextElementSibling || row.previousElementSibling;
+        row.remove();
+        refreshInvoice();
+        one('input', neighbour).focus();
+      }
+    });
+    editor.addEventListener('input', function (event) {
+      if (event.target.type === 'number') refreshInvoice();
+    });
+    editor.addEventListener('change', refreshInvoice);
+    window.addEventListener('pageshow', refreshInvoice);
+    refreshInvoice();
   }
 
   // User modal: add / edit
