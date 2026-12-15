@@ -126,6 +126,9 @@ return [
 
     // Print
     'back_to_invoice' => '← العودة للفاتورة',
+    'download_pdf' => 'تنزيل PDF',
+    'pdf_busy' => 'جارٍ إعداد الملف…',
+    'pdf_error' => 'تعذّر إنشاء ملف PDF. أعد تحميل الفاتورة وحاول مجدداً أو استخدم الطباعة.',
     'print_save_pdf' => 'طباعة / حفظ PDF',
     'unit_price_print' => 'سعر الوحدة',
     'tax_id' => 'الرقم الضريبي',

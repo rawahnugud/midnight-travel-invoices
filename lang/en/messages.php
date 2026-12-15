@@ -126,6 +126,9 @@ return [
 
     // Print
     'back_to_invoice' => '← Back to invoice',
+    'download_pdf' => 'Download PDF',
+    'pdf_busy' => 'Preparing PDF…',
+    'pdf_error' => 'PDF could not be generated. Reload the invoice and try again, or use Print.',
     'print_save_pdf' => 'Print / Save as PDF',
     'unit_price_print' => 'Unit price',
     'tax_id' => 'Tax ID',

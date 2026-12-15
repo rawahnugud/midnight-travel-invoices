@@ -14,6 +14,7 @@
 <html lang="{{ app()->getLocale() }}" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
 <head>
   <meta charset="UTF-8">
+  <meta name="format-detection" content="telephone=no">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   @php
     $printUrl = url(route('invoices.print', $invoice));
@@ -44,8 +45,13 @@
 <body class="print-body">
   <div class="print-toolbar no-print">
     <a href="{{ route('invoices.show', $invoice) }}" class="back-link">{{ __('messages.back_to_invoice') }}</a>
-    <button type="button" class="btn-print" id="btn-print">{{ __('messages.print_save_pdf') }}</button>
+    <div class="pdf-actions">
+      <button type="button" class="btn-print" id="download-pdf" hidden
+        data-error="{{ __('messages.pdf_error') }}" data-busy="{{ __('messages.pdf_busy') }}">{{ __('messages.download_pdf') }}</button>
+      <button type="button" class="btn-print" id="btn-print">{{ __('messages.print') }}</button>
+    </div>
   </div>
+  <div role="alert" class="no-print" id="pdf-error" hidden></div>
   <div class="invoice-print invoice-sheet" data-density="{{ $density }}">
     <header class="invoice-print-header">
       <div class="invoice-print-brand">
@@ -203,5 +209,6 @@
       }
     })();
   </script>
+  <script src="{{ asset('js/invoice-pdf.js') }}?v={{ filemtime(public_path('js/invoice-pdf.js')) }}"></script>
 </body>
 </html>
