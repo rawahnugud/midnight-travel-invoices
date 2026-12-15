@@ -554,3 +554,19 @@ body.print-body {
   .invoice-sheet .invoice-print-table :is(td, th) { padding-inline: .22rem; overflow-wrap: anywhere; }
   .invoice-sheet .invoice-print-totals { width: auto; }
 }
+
+.print-toolbar:has(.pdf-actions) { flex-wrap: wrap; }
+.pdf-actions { display: flex; gap: .6rem; }
+.pdf-actions .btn-print { min-height: 44px; }
+.pdf-actions #btn-print { background: white; color: #334155; border: 1px solid #cbd5e1; }
+.pdf-actions button:disabled { opacity: .7; cursor: wait; }
+#pdf-error { color: #991b1b; padding: .75rem; }
+.invoice-sheet a[href^="tel:"], .invoice-sheet a[x-apple-data-detectors] {
+  color: inherit !important; text-decoration: none !important;
+}
+@media screen and (max-width: 600px) {
+  .print-toolbar { flex-wrap: wrap; }
+  .pdf-actions { width: 100%; }
+  .pdf-actions button { flex: 1; padding-inline: .5rem; }
+  .pdf-actions #download-pdf { flex: 2; }
+}

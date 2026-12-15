@@ -508,6 +508,10 @@ class InvoiceWorkflowTest extends TestCase
                     ->assertSee('data-density="'.$sizes[$i].'"', false)
                     ->assertSeeText('Flight '.$i)->assertSeeText('USD 220.00')
                     ->assertSeeText('USD '.number_format(220 * $i, 2))
+                    ->assertSee('id="download-pdf"', false)
+                    ->assertSeeText(__('messages.download_pdf'))
+                    ->assertSee('id="btn-print"', false)
+                    ->assertSee('js/invoice-pdf.js')
                     ->assertSee('id="verification-qr"', false);
             }
         }
