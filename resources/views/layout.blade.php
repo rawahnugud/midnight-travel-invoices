@@ -21,7 +21,7 @@
     @unless(isset($noSidebar) && $noSidebar)
     @include('partials.header')
     @endunless
-    <div class="content">
+    <div class="content {{ request()->routeIs('invoices.*', 'letters.*', 'reports.*', 'users.*', 'settings', 'settings.*') ? 'office' : '' }}">
       @yield('content')
     </div>
   </main>

@@ -9,8 +9,8 @@
     : ['messages.invoice_number', 'messages.customer', 'checks.time', 'checks.result', 'checks.kind', 'checks.client', 'checks.network'];
 @endphp
 <div class="card">
-  <div class="card-header">
-    <h2>{{ __('checks.'.$filter) }} ({{ $rows->total() }}) @if($id > 0) · {{ __('checks.link') }} {{ $id }} @endif</h2>
+  <div class="card-header section-banner">
+    <h2>@include('partials.menu-icon', ['icon' => 'checks'])<span>{{ __('checks.'.$filter) }} @if($id > 0) · {{ __('checks.link') }} {{ $id }} @endif</span> <span class="section-count">{{ number_format($rows->total()) }}</span></h2>
     <a class="btn btn-outline btn-sm" href="{{ route('invoices.checks') }}">{{ __('messages.clear_filters') }}</a>
   </div>
   <div class="card-body">
@@ -35,7 +35,7 @@
         @endforeach
       </div>
     </form>
-    <p class="text-muted">{{ __($unseen ? 'checks.scope' : 'checks.hint') }}</p>
+    <p class="scope-note">{{ __($unseen ? 'checks.scope' : 'checks.hint') }}</p>
     @if($rows->count())
       <div class="table-responsive table-mobile-cards">
         <table class="table">

@@ -40,6 +40,26 @@ class InvoiceWorkflowTest extends TestCase
         $this->seed(DatabaseSeeder::class);
     }
 
+    public function test_workspace_pages_render_in_both_languages_and_keep_admin_links_private(): void
+    {
+        $this->actingAs(User::where('role', 'admin')->sole());
+        $pages = ['invoices.index', 'invoices.checks', 'letters.index', 'reports.team', 'users.index', 'settings'];
+        foreach (['en', 'ar'] as $locale) {
+            $this->withSession(['locale' => $locale]);
+            foreach ($pages as $page) {
+                $this->get(route($page))->assertOk()->assertSee('class="card-header section-banner"', false)
+                    ->assertSee('class="menu-icon"', false)->assertSee('lang="'.$locale.'"', false);
+            }
+            $this->get(route('settings'))->assertSee(route('settings.business.edit'))
+                ->assertSee(route('settings.design.edit'));
+            $this->get(route('letters.create'))->assertOk()->assertSee('id="beneficiaries"', false);
+        }
+        $this->actingAs(User::where('role', 'staff')->sole())->get(route('settings'))->assertOk()
+            ->assertDontSee(route('settings.business.edit'))->assertDontSee(route('settings.design.edit'))
+            ->assertDontSee(route('users.index'))->assertDontSee(route('letters.index'))
+            ->assertDontSee(route('reports.team'))->assertDontSee(route('invoices.checks'));
+    }
+
     public function test_dashboard_counts_and_links_follow_invoice_visibility(): void
     {
         $staff = User::where('role', 'staff')->sole();

@@ -1,9 +1,10 @@
 @extends('layout')
 @section('title', __('letters.menu'))
 @section('content')
+@php $pageTitle = __('letters.menu'); @endphp
 <div class="card">
   <div class="card-header"><h2>{{ $letter->exists ? __('letters.edit').' #'.$letter->id : __('letters.new') }}</h2><a href="{{ route('letters.index') }}">{{ __('letters.menu') }}</a></div>
-  <form class="card-body" action="{{ $letter->exists ? route('letters.update', $letter) : route('letters.store') }}" method="post">
+  <form class="card-body letter-editor" action="{{ $letter->exists ? route('letters.update', $letter) : route('letters.store') }}" method="post">
     @csrf
     @if($letter->exists)
       @method('PUT')
