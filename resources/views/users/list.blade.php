@@ -74,7 +74,7 @@
   data-section-password-edit="{{ __('messages.password_section_edit') }}">
   <div class="modal-backdrop"></div>
   <div class="modal-content modal-content--user">
-    <h3 id="user-modal-title">{{ __('messages.add_user') }}</h3>
+    <div class="user-dialog-title">@include('partials.menu-icon', ['icon' => 'users'])<h3 id="user-modal-title">{{ __('messages.add_user') }}</h3></div>
     <form method="post" action="{{ route('users.store') }}" id="user-form" data-store-url="{{ route('users.store') }}">
       @csrf
       <input type="hidden" name="_method" id="user-method" value="POST">

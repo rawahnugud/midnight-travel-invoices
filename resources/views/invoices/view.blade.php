@@ -112,8 +112,8 @@
   </div>
 </div>
 <section class="card" aria-labelledby="payment-heading">
-  <div class="card-header">
-    <h2 id="payment-heading">{{ __('messages.payments') }}</h2>
+  <div class="card-header section-banner">
+    <h2 id="payment-heading">@include('partials.menu-icon', ['icon' => 'bank'])<span>{{ __('messages.payments') }}</span></h2>
     @unless($historicalPayment || $invoice->status === 'cancelled')
     <p>{{ __('messages.outstanding_balance') }} <strong><bdi>{{ $invoice->currency }} {{ number_format($outstanding, 2) }}</bdi></strong></p>
     @endunless
@@ -197,10 +197,11 @@
       @csrf
       <input type="hidden" name="request_key" value="{{ old('request_key', (string) \Illuminate\Support\Str::uuid()) }}">
       @if($historicalPayment)<p>{{ __('messages.legacy_payment_notice') }}</p>@endif
+      <h3>{{ __($historicalPayment ? 'messages.confirm_existing_payment' : 'messages.record_payment') }}</h3>
       <div class="form-row two-cols">
         <div class="form-group">
           <label for="payment-amount">{{ __('messages.amount_received') }} ({{ $invoice->currency }})</label>
-          <input id="payment-amount" name="amount" type="number" min="0.01" max="{{ $recordable }}" step="0.01" value="{{ old('amount', number_format($recordable, 2, '.', '')) }}" required @readonly($historicalPayment)>
+          <input id="payment-amount" inputmode="decimal" name="amount" type="number" min="0.01" max="{{ $recordable }}" step="0.01" value="{{ old('amount', number_format($recordable, 2, '.', '')) }}" required @readonly($historicalPayment)>
         </div>
         <div class="form-group">
           <label for="paid-on">{{ __('messages.paid_on') }}</label>

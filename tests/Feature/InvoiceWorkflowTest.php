@@ -40,6 +40,21 @@ class InvoiceWorkflowTest extends TestCase
         $this->seed(DatabaseSeeder::class);
     }
 
+    public function test_invoice_editor_preserves_create_and_edit_controls_in_both_languages(): void
+    {
+        $this->actingAs(User::where('role', 'admin')->sole());
+        $invoice = Invoice::where('status', 'pending')->sole();
+        foreach (['en', 'ar'] as $locale) {
+            $this->withSession(['locale' => $locale]);
+            $this->get(route('invoices.create'))->assertOk()
+                ->assertSee('id="editor-total"', false)->assertSee('name="request_key"', false)
+                ->assertSee('name="items[0][unit_price]"', false)->assertDontSee('name="status"', false);
+            $this->get(route('invoices.edit', $invoice))->assertOk()
+                ->assertSee('id="editor-total"', false)->assertSee('name="status"', false)
+                ->assertSee('value="PUT"', false)->assertSee($invoice->invoice_number);
+        }
+    }
+
     public function test_sign_in_page_preserves_branding_and_form_in_both_languages(): void
     {
         $settings = \App\Models\BusinessSetting::get();

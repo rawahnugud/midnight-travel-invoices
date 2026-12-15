@@ -52,8 +52,10 @@
           </select>
         </div>
       </div>
-      <button type="submit" class="btn btn-primary">{{ __('reports.filter') }}</button>
-      <a href="{{ route('reports.team') }}" class="btn btn-text">{{ __('reports.reset') }}</a>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">{{ __('reports.filter') }}</button>
+        <a href="{{ route('reports.team') }}" class="btn btn-text">{{ __('reports.reset') }}</a>
+      </div>
     </form>
   </div>
 </div>

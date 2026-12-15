@@ -26,12 +26,12 @@
     </div>
   </main>
   @unless(isset($noSidebar) && $noSidebar)
-  @if(isset($user) && in_array($user->role ?? '', ['admin', 'staff']))
+  @if(!request()->routeIs('invoices.create', 'invoices.edit') && isset($user) && in_array($user->role ?? '', ['admin', 'staff']))
   <a href="{{ route('invoices.create') }}" class="fab" aria-label="{{ __('messages.create_invoice') }}" title="{{ __('messages.new_invoice') }}">
     <span class="fab-icon" aria-hidden="true">+</span>
   </a>
   @endif
   @endunless
-  <script src="{{ asset('js/app.js') }}" defer></script>
+  <script src="{{ asset('js/app.js').'?v='.filemtime(public_path('js/app.js')) }}" defer></script>
 </body>
 </html>
