@@ -136,6 +136,7 @@ return [
     'login' => 'تسجيل الدخول',
     'username' => 'اسم المستخدم',
     'password' => 'كلمة المرور',
+    'welcome_back' => 'مرحباً بعودتك',
     'sign_in' => 'دخول',
 
     // Settings

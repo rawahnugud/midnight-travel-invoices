@@ -112,34 +112,6 @@ button, .btn, .fab, .sidebar-link, input, select, textarea {
   width: 100%; max-width: 400px; background: var(--mt-white);
   border-radius: 12px; box-shadow: var(--shadow); padding: 2rem;
 }
-.locale-switcher-login {
-  position: absolute;
-  top: calc(1rem + env(safe-area-inset-top, 0));
-  right: calc(1rem + env(safe-area-inset-right, 0));
-  font-size: 0.9rem;
-}
-.locale-switcher-login .locale-link { color: var(--text-muted); text-decoration: none; }
-.locale-switcher-login .locale-link:hover { color: var(--mt-accent); }
-.locale-switcher-login .locale-link.active { font-weight: 700; color: var(--mt-accent); }
-.locale-switcher-login .locale-sep { color: var(--border); margin: 0 0.25rem; }
-[dir="rtl"] .locale-switcher-login { right: auto; left: calc(1rem + env(safe-area-inset-left, 0)); }
-.login-brand { text-align: center; margin-bottom: 1.5rem; }
-.login-logo {
-  width: 56px; height: 56px; margin: 0 auto 0.75rem;
-  background: linear-gradient(135deg, var(--mt-accent), var(--mt-gold));
-  color: var(--mt-white); display: flex; align-items: center; justify-content: center;
-  font-weight: 800; font-size: 1.5rem; border-radius: 12px;
-}
-.login-brand h1 { font-size: 1.5rem; color: var(--mt-dark); }
-.login-brand p { font-size: 0.85rem; color: var(--text-muted); }
-.login-form .form-group { margin-bottom: 1rem; }
-.login-form label { display: block; margin-bottom: 0.35rem; font-weight: 500; }
-.login-form input {
-  width: 100%; padding: 0.6rem 0.75rem; border: 1px solid var(--border); border-radius: var(--radius);
-  -webkit-appearance: none; appearance: none; background-color: var(--mt-white);
-}
-.login-form .btn { margin-top: 0.5rem; }
-
 /* Cards */
 .card { background: var(--mt-white); border-radius: var(--radius); box-shadow: var(--shadow); margin-bottom: 1.5rem; overflow: hidden; }
 .card-header {
@@ -849,4 +821,77 @@ a.pagination-link:hover { background: var(--mt-off-white); color: var(--mt-dark)
   .office .btn:not(.btn-text) { padding: .6rem .7rem; }
   .settings-options a { padding: .9rem; gap: .75rem; }
   .office .letter-entry .header-actions { width: 100%; }
+}
+
+/* Sign in */
+.signin-page {
+  display: grid; place-items: center; min-height: 100vh; min-height: 100dvh;
+  padding: max(1.25rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+           max(1.25rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+  background: radial-gradient(ellipse at 15% 100%, #f7eaf0, transparent 58%), #f6f7fa;
+}
+.signin-card {
+  width: min(100%, 58rem); display: grid; grid-template-columns: 46% 54%;
+  background: white; border-radius: 22px; overflow: hidden;
+  box-shadow: 0 24px 70px -24px #46173140, 0 2px 6px #25182a0a;
+}
+.signin-scene {
+  isolation: isolate; position: relative; color: white; overflow: hidden;
+  background: linear-gradient(#21091f66, transparent 40%), var(--mt-accent);
+  padding: clamp(2rem, 4vw, 3rem) 2rem 91%; text-align: center; overflow-wrap: anywhere;
+}
+.signin-scene h1 { font-size: clamp(1.7rem, 3vw, 2.2rem); letter-spacing: -.025em; line-height: 1.3; }
+.signin-scene p { margin-top: .5rem; font-size: 1.05rem; }
+.signin-scene img { position: absolute; z-index: -1; width: 100%; height: auto; bottom: 0; left: 0; }
+.signin-panel { min-width: 0; padding: clamp(2rem, 5vw, 4rem); align-self: center; }
+.signin-brand, .signin-languages { display: flex; align-items: center; }
+.signin-brand { gap: 1rem; justify-content: space-between; flex-wrap: wrap; }
+.signin-brand img { width: auto; max-width: min(52%, 11.25rem); max-height: 3.75rem; object-fit: contain; }
+.signin-monogram {
+  display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 14px;
+  color: white; background: var(--mt-accent); font-weight: 800; font-size: 1.1rem;
+}
+.signin-languages { background: #f3f4f7; padding: 3px; border-radius: 10px; }
+.signin-languages a { font-size: .83rem; font-weight: 600; padding: .45rem .65rem; color: #475569; border-radius: 8px; }
+.signin-languages [aria-current] { background: white; color: var(--mt-accent); box-shadow: 0 1px 4px #1620391a; }
+.signin-panel h2 { font-size: 1.7rem; color: var(--mt-dark); margin: 2.25rem 0 1.5rem; }
+.signin-field { position: relative; }
+.signin-panel svg {
+  width: 19px; height: 19px; stroke: currentColor; fill: none;
+  stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+}
+.signin-field svg {
+  position: absolute; inset-inline-start: .9rem; top: 50%; transform: translateY(-50%);
+  color: var(--text-muted); pointer-events: none;
+}
+.signin-field:focus-within svg { color: var(--mt-accent); }
+.signin-panel label { font-weight: 600; }
+.signin-field input {
+  min-width: 0; height: 3rem; padding-inline-start: 2.75rem; font: inherit; font-size: 1rem;
+  color: var(--mt-dark); border-color: #d5dae3; border-radius: 10px;
+}
+.signin-field input:focus {
+  outline: 2px solid var(--mt-accent); outline-offset: -2px;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--mt-accent) 9%, transparent);
+}
+.signin-panel .btn {
+  display: flex; gap: .75rem; align-items: center; justify-content: center; min-height: 3rem;
+  font: inherit; font-weight: 650; font-size: 1rem; border-radius: 10px; margin-top: 1.6rem;
+}
+.signin-panel .btn:hover { background: var(--mt-accent); filter: brightness(.9); }
+[dir="rtl"] .signin-panel .btn svg { transform: scaleX(-1); }
+@media (max-width: 740px) {
+  .signin-card { max-width: 27rem; grid-template-columns: minmax(0, 1fr); border-radius: 17px; }
+  .signin-scene { text-align: start; padding: 1.5rem 1.25rem; padding-inline-end: 46%; min-height: 8rem; }
+  .signin-scene h1 { font-size: 1.22rem; }
+  .signin-scene p { margin-top: .3rem; font-size: .86rem; }
+  .signin-scene img {
+    width: auto; height: 100%; max-width: 52%; left: auto; right: 0; object-fit: cover;
+    mask-image: linear-gradient(to right, transparent, black 26%);
+  }
+  [dir="rtl"] .signin-scene img { right: auto; left: 0; transform: scaleX(-1); }
+  .signin-panel { padding: clamp(1rem, 5vw, 1.7rem); }
+  .signin-panel h2 { font-size: 1.4rem; margin: 1.25rem 0 1rem; }
+  .signin-brand { gap: .5rem; }
+  .signin-brand img { max-width: min(47%, 9.5rem); max-height: 3rem; }
 }
