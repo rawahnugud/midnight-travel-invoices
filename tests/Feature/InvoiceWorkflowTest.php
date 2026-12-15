@@ -491,6 +491,28 @@ class InvoiceWorkflowTest extends TestCase
         ];
     }
 
+    public function test_print_density_and_currency_follow_invoice_items(): void
+    {
+        $this->actingAs(User::where('role', 'admin')->sole());
+        $invoice = Invoice::where('status', 'pending')->sole();
+        $invoice->update(['currency' => 'USD']);
+        $invoice->lineItems()->delete();
+        $sizes = [1 => 'standard', 4 => 'standard', 5 => 'compact', 8 => 'compact', 9 => 'dense', 13 => 'dense'];
+        for ($i = 1; $i <= 13; $i++) {
+            $invoice->lineItems()->create([
+                'item_name' => 'Flight '.$i, 'quantity' => 1, 'unit_price' => 220, 'sort_order' => $i,
+            ]);
+            if (isset($sizes[$i])) {
+                $this->withSession(['locale' => $i % 2 ? 'ar' : 'en'])
+                    ->get(route('invoices.print', $invoice))->assertOk()
+                    ->assertSee('data-density="'.$sizes[$i].'"', false)
+                    ->assertSeeText('Flight '.$i)->assertSeeText('USD 220.00')
+                    ->assertSeeText('USD '.number_format(220 * $i, 2))
+                    ->assertSee('id="verification-qr"', false);
+            }
+        }
+    }
+
     public function test_customer_print_omits_payment_status_and_staff_list_tracks_balance(): void
     {
         $staff = User::where('role', 'staff')->firstOrFail();
