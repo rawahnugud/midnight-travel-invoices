@@ -15,14 +15,15 @@ class DashboardController extends Controller
             $query->where('created_by', $user->id);
         }
 
-        $totalInvoices = (clone $query)->count();
+        $counts = (clone $query)->selectRaw('status, COUNT(*) as quantity')
+            ->groupBy('status')->pluck('quantity', 'status');
 
         $revenue = (clone $query)->where('status', 'paid')->with('lineItems')->get()
             ->groupBy('currency')->map(fn ($invoices) => $invoices->sum('total'))->sortKeys();
-        $recent = (clone $query)->with(['creator', 'lineItems'])->latest()->take(10)->get();
+        $recent = (clone $query)->with('lineItems')->latest()->orderByDesc('id')->take(10)->get();
 
         return view('dashboard', [
-            'stats' => ['total_invoices' => $totalInvoices, 'revenue' => $revenue],
+            'stats' => ['total_invoices' => $counts->sum(), 'counts' => $counts, 'revenue' => $revenue],
             'recentInvoices' => $recent,
         ]);
     }
