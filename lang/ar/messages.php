@@ -42,6 +42,7 @@ return [
     'nav_invoices' => 'الفواتير',
     'nav_users' => 'المستخدمون',
     'nav_settings' => 'الإعدادات',
+    'administrator' => 'مدير النظام',
     'logout' => 'تسجيل الخروج',
     'open_menu' => 'فتح القائمة',
     'new_invoice' => 'فاتورة جديدة',

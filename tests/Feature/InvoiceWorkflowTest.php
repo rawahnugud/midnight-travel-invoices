@@ -74,6 +74,23 @@ class InvoiceWorkflowTest extends TestCase
             ->assertSee('value="Example"', false);
     }
 
+    public function test_sidebar_identifies_the_signed_in_user_and_keeps_post_logout(): void
+    {
+        foreach ([
+            ['admin', 'Rawah', 'en', 'RA', 'Administrator'],
+            ['staff', 'ميساء عبدالله', 'ar', 'مع', 'موظف'],
+            ['viewer', 'sample.viewer', 'en', 'SV', 'Viewer'],
+        ] as [$role, $username, $locale, $initials, $badge]) {
+            $user = User::where('role', $role === 'viewer' ? 'staff' : $role)->sole();
+            $user->update(['username' => $username, 'role' => $role]);
+            $this->actingAs($user)->withSession(['locale' => $locale])->get(route('dashboard'))
+                ->assertOk()->assertSee('class="sidebar-brand" href="'.route('dashboard').'"', false)
+                ->assertSee('dir="auto">'.$initials.'</span>', false)->assertSeeText($username)
+                ->assertSee('<span class="sidebar-role">'.$badge.'</span>', false)
+                ->assertSee('action="'.route('logout').'" method="post"', false);
+        }
+    }
+
     public function test_workspace_pages_render_in_both_languages_and_keep_admin_links_private(): void
     {
         $this->actingAs(User::where('role', 'admin')->sole());
