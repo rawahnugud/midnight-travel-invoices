@@ -28,13 +28,13 @@ Route::get('/locale/{locale}', function (string $locale) {
 Route::middleware('auth')->group(function () {
     Route::get('/', fn () => redirect()->route('dashboard'));
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
-    Route::get('/settings', fn () => view('settings'))->name('settings');
 
     Route::get('/invoices/customer-balance', CustomerBalanceController::class)->name('invoices.customer-balance');
     Route::get('/invoices/{invoice}/print', [InvoiceController::class, 'print'])->name('invoices.print');
     Route::get('/invoices/{invoice}/payments/{payment}', [PaymentController::class, 'show'])
         ->scopeBindings()->name('invoices.payments.show');
     Route::middleware('role:admin,staff')->group(function () {
+        Route::get('/invoice-checks', \App\Http\Controllers\InvoiceCheckController::class)->name('invoices.checks');
         Route::post('/invoices/{invoice}/payments', [PaymentController::class, 'store'])
             ->name('invoices.payments.store');
         Route::resource('invoices', InvoiceController::class)->except(['index', 'show']);
@@ -42,7 +42,7 @@ Route::middleware('auth')->group(function () {
     Route::resource('invoices', InvoiceController::class)->only(['index', 'show']);
 
     Route::middleware('role:admin')->group(function () {
-        Route::get('/invoice-checks', \App\Http\Controllers\InvoiceCheckController::class)->name('invoices.checks');
+        Route::get('/settings', fn () => view('settings'))->name('settings');
         Route::get('/recycle-bin', [InvoiceController::class, 'recycleBin'])->name('invoices.bin');
         Route::post('/invoices/{invoice}/restore', [InvoiceController::class, 'restore'])->name('invoices.restore');
         Route::get('/bank-letters/{letter}/copy', [BankLetterController::class, 'copy'])->name('letters.copy');
