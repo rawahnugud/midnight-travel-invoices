@@ -2,6 +2,7 @@
   $issuer = $invoice?->issuerName($business) ?? $business?->company_name ?? __('messages.app_name');
   $logo = $business?->invoiceLogoPath($invoice?->branch) ?: $business?->login_logo_path;
   $cancelled = $invoice?->status === 'cancelled';
+  $paid = $invoice?->status === 'paid';
 @endphp
 <!doctype html>
 <html lang="{{ app()->getLocale() }}" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
@@ -44,8 +45,31 @@
     .compare { margin-top: 1.25rem; }
     footer { padding-top: 1rem; line-height: 1.75; }
     footer a { color: #85144b; display: inline-block; max-width: 100%; }
+    .paid { max-width: 44rem; }
+    .paid-summary {
+      margin-top: 1.4rem; padding: 1.4rem .75rem; text-align: center;
+      background: #effaf6; border: 1px solid #c7ebdd; border-radius: 12px;
+    }
+    .paid-summary svg { display: block; margin: 0 auto .55rem; color: #087653; }
+    .paid-summary h2 {
+      margin: 0; padding: 0; background: none; border: 0;
+      color: #086346; font-size: 1.15rem;
+    }
+    .paid-summary strong {
+      display: block; margin-top: .3rem; font-size: clamp(1.35rem, 5vw, 2rem);
+      font-variant-numeric: tabular-nums; letter-spacing: -.025em;
+    }
+    .paid-summary p, .paid .compare { color: #526075; font-size: .9rem; }
+    .paid dl, .paid footer { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .paid dl div:last-child, .paid footer p + p { text-align: end; }
+    .paid footer { gap: .75rem; }
+    .paid .recheck { display: inline-block; font-weight: 650; padding-block: .45rem; }
+    .paid .compare { margin-top: .65rem; }
     @media (max-width: 700px) {
       body { padding: 12px; }
+      .paid-summary { margin-top: 1rem; padding-block: 1rem; }
+      .paid dl, .paid footer { grid-template-columns: 1fr; }
+      .paid footer p + p { text-align: start; }
       header { flex-direction: column; gap: .65rem; }
       header div { text-align: center; }
       header img { max-width: min(10rem, 100%); }
@@ -60,7 +84,7 @@
   </style>
 </head>
 <body>
-  <main>
+  <main @class(['paid' => $paid])>
     <header>
       @if($logo)
         <img src="{{ asset($logo) }}" alt="{{ $issuer }}">
@@ -82,6 +106,16 @@
           <p>سجل الفاتورة الأصلي غير متاح. يرجى التواصل مباشرة مع وكالة ميد نايت للسفر والسياحة قبل اعتماد أي مطالبة.</p>
         </div>
       </section>
+    @elseif($paid)
+      <section class="paid-summary" aria-labelledby="paid-heading">
+        <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true">
+          <circle cx="22" cy="22" r="22" fill="currentColor"/>
+          <path d="M12 22l7 7 13-14" fill="none" stroke="white" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <h2 id="paid-heading"><bdi lang="en">Paid in full</bdi> <span aria-hidden="true">·</span> <bdi lang="ar">مدفوعة بالكامل</bdi></h2>
+        <strong dir="ltr">{{ $invoice->currency }} {{ number_format($invoice->total, 2) }}</strong>
+        <p>{{ __('messages.verify_compare') }}</p>
+      </section>
     @elseif($cancelled)
       <h2 id="cancelled-heading"><bdi lang="en">CANCELLED INVOICE</bdi> <bdi lang="ar">فاتورة ملغاة</bdi></h2>
     @else
@@ -91,9 +125,11 @@
     <dl>
       <div><dt>{{ __('messages.invoice_number') }}</dt><dd><bdi>{{ $invoice->invoice_number }}</bdi></dd></div>
       <div><dt>{{ __('messages.invoice_date') }}</dt><dd><bdi>{{ $invoice->invoice_date->format('Y-m-d') }}</bdi></dd></div>
-      <div><dt>{{ __('messages.total') }}</dt><dd><bdi>{{ $invoice->currency }} {{ number_format($invoice->total, 2) }}</bdi></dd></div>
-      @unless($cancelled)
-        <div><dt>{{ __('messages.status') }}</dt><dd>{{ __('messages.'.$invoice->status) }}</dd></div>
+      @unless($paid)
+        <div><dt>{{ __('messages.total') }}</dt><dd><bdi>{{ $invoice->currency }} {{ number_format($invoice->total, 2) }}</bdi></dd></div>
+        @unless($cancelled)
+          <div><dt>{{ __('messages.status') }}</dt><dd>{{ __('messages.'.$invoice->status) }}</dd></div>
+        @endunless
       @endunless
     </dl>
     @endif
@@ -109,7 +145,7 @@
       </div>
     </section>
     @endif
-    @if(!$invoice || $cancelled)
+    @if(!$invoice || $cancelled || $paid)
     @php($contact = $business?->invoiceDetails($invoice?->branch))
     <footer class="verification-info">
       @if($cancelled)
@@ -123,6 +159,9 @@
       @endif
       <p>{{ $invoice ? 'Verified at' : 'Checked at' }} / <bdi lang="ar">وقت التحقق</bdi><br>
         <bdi dir="ltr">{{ now()->utc()->format('Y-m-d H:i:s') }} UTC</bdi>
+        @if($paid)
+          <br><a class="recheck" href=""><span lang="en">Check again</span> · <bdi lang="ar">إعادة التحقق</bdi></a>
+        @endif
       </p>
       @if($contact?->phone || $contact?->email)
       <p>Contact the issuer / <bdi lang="ar">للتواصل مع الجهة المصدرة</bdi>
@@ -131,6 +170,10 @@
       </p>
       @endif
     </footer>
+    @endif
+    @if($paid)
+      <p class="compare" lang="en" dir="ltr">This confirms the invoice status only. It does not confirm travel or replace a payment receipt.</p>
+      <p class="compare" lang="ar" dir="rtl">يؤكد هذا التحقق حالة الفاتورة فقط، ولا يُثبت السفر أو يحلّ محل إيصال السداد.</p>
     @endif
     <p class="compare"><small>{{ __('checks.notice') }}</small></p>
   </main>
