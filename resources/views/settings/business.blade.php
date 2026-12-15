@@ -2,9 +2,9 @@
 @section('title', __('messages.business_data_title'))
 @section('content')
 @php $activePage = 'settings'; $pageTitle = __('messages.business_data_title'); @endphp
-<div class="card">
-  <div class="card-header">
-    <h2>{{ __('messages.business_data_title') }}</h2>
+<div class="card preferences">
+  <div class="card-header section-banner">
+    <h2>@include('partials.menu-icon', ['icon' => 'business'])<span>{{ __('messages.business_data_title') }}</span></h2>
   </div>
   <div class="card-body">
     @if(session('success'))
@@ -61,29 +61,31 @@
         <label for="tax_id">{{ __('messages.tax_id_optional') }}</label>
         <input type="text" id="tax_id" name="tax_id" value="{{ old('tax_id', $business->tax_id ?? '') }}">
       </div>
-      <div class="form-group">
-        <label for="logo">{{ __('messages.logo_invoice') }}</label>
-        @if($business->logo_url ?? null)
-        <div class="business-logo-preview" style="margin-bottom:0.75rem;">
-          <img src="{{ $business->logo_url }}" alt="Logo" style="max-height:80px; max-width:200px; object-fit:contain;" loading="lazy">
-          <p class="text-muted" style="font-size:0.875rem; margin-top:0.25rem;">{{ __('messages.logo_upload_hint') }}</p>
+      <div class="upload-pair">
+        <div class="form-group">
+          <label for="logo">{{ __('messages.logo_invoice') }}</label>
+          @if($business->logo_url ?? null)
+          <div class="business-logo-preview" style="margin-bottom:0.75rem;">
+            <img src="{{ $business->logo_url }}" alt="Logo" style="max-height:80px; max-width:200px; object-fit:contain;" loading="lazy">
+            <p class="text-muted" style="font-size:0.875rem; margin-top:0.25rem;">{{ __('messages.logo_upload_hint') }}</p>
+          </div>
+          @endif
+          <input type="file" id="logo" name="logo" accept="image/jpeg,image/png,image/gif,image/webp">
+          <small class="text-muted">{{ __('messages.login_logo_formats') }}</small>
         </div>
-        @endif
-        <input type="file" id="logo" name="logo" accept="image/jpeg,image/png,image/gif,image/webp">
-        <small class="text-muted">{{ __('messages.login_logo_formats') }}</small>
-      </div>
-      <div class="form-group">
-        <label for="stamp">{{ __('messages.stamp_label') }}</label>
-        @if($business->stamp_url ?? null)
-        <div class="business-logo-preview" style="margin-bottom:0.75rem;">
-          <img src="{{ $business->stamp_url }}" alt="Stamp" style="max-height:100px; max-width:120px; object-fit:contain;" loading="lazy">
-          <p class="text-muted" style="font-size:0.875rem; margin-top:0.25rem;">{{ __('messages.stamp_upload_hint') }}</p>
+        <div class="form-group">
+          <label for="stamp">{{ __('messages.stamp_label') }}</label>
+          @if($business->stamp_url ?? null)
+          <div class="business-logo-preview" style="margin-bottom:0.75rem;">
+            <img src="{{ $business->stamp_url }}" alt="Stamp" style="max-height:100px; max-width:120px; object-fit:contain;" loading="lazy">
+            <p class="text-muted" style="font-size:0.875rem; margin-top:0.25rem;">{{ __('messages.stamp_upload_hint') }}</p>
+          </div>
+          @else
+          <p class="text-muted" style="font-size:0.875rem; margin-bottom:0.5rem;">{{ __('messages.stamp_optional_hint') }}</p>
+          @endif
+          <input type="file" id="stamp" name="stamp" accept="image/jpeg,image/png,image/gif,image/webp">
+          <small class="text-muted">{{ __('messages.login_logo_formats') }}</small>
         </div>
-        @else
-        <p class="text-muted" style="font-size:0.875rem; margin-bottom:0.5rem;">{{ __('messages.stamp_optional_hint') }}</p>
-        @endif
-        <input type="file" id="stamp" name="stamp" accept="image/jpeg,image/png,image/gif,image/webp">
-        <small class="text-muted">{{ __('messages.login_logo_formats') }}</small>
       </div>
       <div class="form-actions">
         <button type="submit" class="btn btn-primary">{{ __('messages.save_business') }}</button>
@@ -148,7 +150,9 @@
               </div>
             @endforeach
           </div>
-          <button type="submit" class="btn btn-primary btn-sm">{{ __('messages.save_branch_branding') }}</button>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">{{ __('messages.save_branch_branding') }}</button>
+          </div>
         </form>
       </details>
     @endforeach

@@ -954,3 +954,68 @@ a.pagination-link:hover { background: var(--mt-off-white); color: var(--mt-dark)
   .editor-line .remove-line { grid-column:1/-1; }
   .invoice-editor .form-group :is(input,select,textarea) { font-size:1rem; min-height:44px; }
 }
+
+/* Workspace forms */
+.office :is(.invoice-filters, form.invoice-search-row, .report-filters, #record-payment) {
+  background:var(--mt-off-white); padding:1rem; border:1px solid var(--border);
+  border-radius:12px; margin-block:0 1rem;
+}
+.office :is(.invoice-filters, .invoice-search-row, .report-filters, #record-payment) :is(input, select) {
+  background-color:white; min-width:0;
+}
+.office :is(.report-filters,.letter-editor,.preferences) .form-actions { margin-top:1rem; }
+.office .form-actions .btn { display:inline-flex; align-items:center; justify-content:center; min-height:42px; }
+.office :is(.invoice-filters,.letter-editor,.report-filters,.preferences,#record-payment,#user-form) .form-group {
+  min-width:0; overflow-wrap:anywhere;
+}
+.office :is(.preferences,.letter-editor) .form-row { align-items:start; }
+.office .preferences .card-body, .office .letter-editor { max-width:76rem; margin-inline:auto; }
+.office .preferences h3, .office #record-payment h3 { border-inline-start:3px solid currentColor; padding-inline-start:.65rem; }
+.office .preferences .card-body > h3:first-child, .office #record-payment h3:first-child { margin-top:0; }
+.upload-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; }
+.upload-pair > .form-group {
+  padding:1rem; border-radius:10px; background:var(--mt-off-white); border:1px solid var(--border);
+  display:flex; flex-direction:column; margin:0;
+}
+.preferences .form-group img { object-fit:contain; max-inline-size:100%; }
+.preferences .form-group input[type=file] {
+  margin-block:auto .4rem; padding:.5rem; background:white; max-width:100%; min-width:0;
+}
+.preferences input::file-selector-button {
+  border:0; border-radius:6px; padding:.55rem .8rem; cursor:pointer;
+  background:#f7edf2; color:var(--mt-accent); font-weight:600; margin-inline-end:.65rem;
+}
+.preferences details.form-group[open] { border-color:var(--mt-accent); }
+.office .preferences details.form-group[open] summary { border-bottom:1px solid var(--border); padding-bottom:1rem; }
+.letter-editor > .form-row > .form-group:nth-child(3) { grid-column:1/-1; }
+.beneficiary-heading, .user-dialog-title { display:flex; gap:.75rem; flex-wrap:wrap; align-items:center; }
+.beneficiary-heading {
+  justify-content:space-between; border-top:1px solid var(--border); margin-block:1.25rem .8rem; padding-top:1rem;
+}
+.office .beneficiary-heading h3 { margin:0; }
+.beneficiary-heading > div { color:var(--mt-accent); font-size:.88rem; }
+#transfer-total { font-size:1.1rem; font-weight:700; margin-inline-start:.4rem; font-variant-numeric:tabular-nums; }
+.letter-editor #beneficiaries button:disabled { opacity:.45; cursor:default; }
+.office #record-payment, .office #receipt-correction { scroll-margin-top:6rem; margin-top:1rem; }
+.office #record-payment .form-group { margin:0; }
+#record-payment .form-row { margin-bottom:1rem; }
+#record-payment #payment-amount { font-weight:650; font-variant-numeric:tabular-nums; }
+#receipt-correction { border:1px solid #ead1c6; border-radius:10px; padding:1rem; background:#fffbf7; }
+#receipt-correction summary { color:#89360c; cursor:pointer; }
+#receipt-correction p { margin-block:.75rem; font-size:.92rem; }
+#receipt-correction button { color:#a02222; border-color:currentColor; }
+.office .modal-content--user { max-height:90vh; max-height:90dvh; overflow:auto; border-radius:14px; }
+.user-dialog-title { color:var(--mt-accent); padding-bottom:1rem; border-bottom:1px solid var(--border); margin-bottom:1rem; }
+.user-dialog-title h3 { margin:0; font-size:1.15rem; }
+#user-form .modal-password-wrap { min-inline-size:0; background:var(--mt-off-white); }
+@media (max-width:760px) {
+  .upload-pair { grid-template-columns:minmax(0,1fr); }
+  .office :is(.invoice-filters, form.invoice-search-row, .report-filters, #record-payment) { padding:.75rem; }
+  .office :is(.invoice-filters, .invoice-search-row, .preferences, .report-filters, #user-form, .letter-editor, #record-payment, #receipt-correction) :is(input,select,textarea) {
+    font-size:1rem; min-height:44px;
+  }
+  .office .invoice-search-row { flex-wrap:wrap; }
+  .office .invoice-search-row .form-group { flex-basis:100%; }
+  .office :is(.invoice-search-row, #record-payment, #receipt-correction) .btn { width:100%; }
+  .office #record-payment .form-row { display:grid; grid-template-columns:minmax(0,1fr); }
+}

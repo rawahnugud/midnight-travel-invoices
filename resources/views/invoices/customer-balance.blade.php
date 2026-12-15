@@ -3,8 +3,8 @@
 @section('content')
 @php $activePage = 'invoices'; $pageTitle = __('messages.customer_balance'); @endphp
 <section class="card">
-  <div class="card-header">
-    <h2>{{ __('messages.customer_balance') }}</h2>
+  <div class="card-header section-banner">
+    <h2>@include('partials.menu-icon', ['icon' => 'users'])<span>{{ __('messages.customer_balance') }}</span></h2>
     <a href="{{ route('invoices.index') }}" class="btn btn-outline btn-sm">{{ __('messages.invoices') }}</a>
   </div>
   <div class="card-body">

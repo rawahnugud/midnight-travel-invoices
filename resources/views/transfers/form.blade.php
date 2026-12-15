@@ -3,7 +3,7 @@
 @section('content')
 @php $pageTitle = __('letters.menu'); @endphp
 <div class="card">
-  <div class="card-header"><h2>{{ $letter->exists ? __('letters.edit').' #'.$letter->id : __('letters.new') }}</h2><a href="{{ route('letters.index') }}">{{ __('letters.menu') }}</a></div>
+  <div class="card-header section-banner"><h2>@include('partials.menu-icon', ['icon' => 'bank'])<span>{{ $letter->exists ? __('letters.edit').' #'.$letter->id : __('letters.new') }}</span></h2><a class="btn btn-outline btn-sm" href="{{ route('letters.index') }}">{{ __('letters.menu') }}</a></div>
   <form class="card-body letter-editor" action="{{ $letter->exists ? route('letters.update', $letter) : route('letters.store') }}" method="post">
     @csrf
     @if($letter->exists)
@@ -23,7 +23,10 @@
       </div>
       @endforeach
     </div>
-    <h3>{{ __('letters.beneficiaries') }}</h3>
+    <div class="beneficiary-heading">
+      <h3>{{ __('letters.beneficiaries') }}</h3>
+      <div>{{ __('messages.total') }} <output dir="ltr" id="transfer-total" aria-live="polite">—</output></div>
+    </div>
     <div id="beneficiaries">
       @foreach(old('rows', $data['rows'] ?? [[]]) as $index => $row)
         @include('transfers.row')
@@ -54,7 +57,24 @@ language.addEventListener('change', () => {
 });
 @endisset
 const rows = document.getElementById('beneficiaries');
+const transferMoney = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+function refreshTransferTotal() {
+    const total = document.getElementById('transfer-total');
+    let cents = 0;
+    for (const input of rows.querySelectorAll('input[name$="[amount]"]')) {
+        const value = input.value.trim();
+        if (!/^[0-9]{1,10}(?:[.][0-9]{1,2})?$/.test(value) || Number(value) <= 0) {
+            total.textContent = '—';
+            return;
+        }
+        cents += Math.round(Number(value) * 100);
+    }
+    total.textContent = 'SDG ' + transferMoney.format(cents / 100);
+}
+rows.addEventListener('input', refreshTransferTotal);
+window.addEventListener('pageshow', refreshTransferTotal);
 function updateButtons() {
+    refreshTransferTotal();
     for (const button of rows.querySelectorAll('button')) button.disabled = rows.children.length === 1;
     document.getElementById('add-beneficiary').disabled = rows.children.length >= 50;
 }
