@@ -11,6 +11,7 @@ class InvoiceCheckController extends Controller
 {
     public function __invoke(Request $request)
     {
+        $admin = $request->user()->isAdmin();
         $filters = ['all', 'public', 'warnings', 'team', 'automatic', 'unseen'];
         $filter = in_array($request->query('filter'), $filters, true) ? $request->query('filter') : 'all';
         $q = is_string($request->query('q')) ? trim(mb_substr($request->query('q'), 0, 255)) : '';
@@ -33,9 +34,12 @@ class InvoiceCheckController extends Controller
                 ->orderByDesc('invoices.id');
         } else {
             $rows = $checks->leftJoin('invoices', 'invoices.id', '=', 'c.invoice_id')
-                ->leftJoin('users', 'users.id', '=', 'c.user_id')
-                ->select('c.*', 'invoices.invoice_number', 'invoices.customer_name', 'users.username')
+                ->select('c.invoice_id', 'c.checked_at', 'c.result', 'c.kind', 'invoices.invoice_number', 'invoices.customer_name')
                 ->orderByDesc('c.checked_at')->orderByDesc('c.id');
+            if ($admin) {
+                $rows->leftJoin('users', 'users.id', '=', 'c.user_id')
+                    ->addSelect('users.username', 'c.client', 'c.language', 'c.network');
+            }
             if ($filter === 'warnings') {
                 $rows->whereIn('c.result', ['cancelled', 'missing']);
             } elseif ($filter !== 'all') {
@@ -43,6 +47,10 @@ class InvoiceCheckController extends Controller
             }
         }
         $key = $filter === 'unseen' ? 'invoices.id' : 'c.invoice_id';
+        // Apply ownership before search, counts and pagination, including the no-visits report.
+        if (!$admin) {
+            $rows->whereIn($key, Invoice::listed()->where('created_by', $request->user()->id)->select('id'));
+        }
         if ($id > 0) {
             $rows->where($key, $id);
         }

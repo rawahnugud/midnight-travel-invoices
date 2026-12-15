@@ -22,7 +22,7 @@
     <h2>{{ $invoice->invoice_number }}</h2>
     <p class="text-muted" style="margin:0.25rem 0 0 0; font-size:0.9rem;">{{ $companyName }}</p>
     <div class="header-actions">
-      @if($isAdmin)
+      @if($isAdmin || ($user?->isStaff() && $invoice->created_by === $user->id))
       <a class="btn btn-outline btn-sm" href="{{ route('invoices.checks', ['invoice' => $invoice->id]) }}">{{ __('checks.title') }}</a>
       @endif
       @if($removed)

@@ -54,10 +54,17 @@ class InvoiceWorkflowTest extends TestCase
                 ->assertSee(route('settings.design.edit'));
             $this->get(route('letters.create'))->assertOk()->assertSee('id="beneficiaries"', false);
         }
-        $this->actingAs(User::where('role', 'staff')->sole())->get(route('settings'))->assertOk()
-            ->assertDontSee(route('settings.business.edit'))->assertDontSee(route('settings.design.edit'))
+        $staff = User::where('role', 'staff')->sole();
+        $this->actingAs($staff)->get(route('dashboard'))->assertOk()
+            ->assertDontSee(route('settings'))->assertSee(route('invoices.checks'))
             ->assertDontSee(route('users.index'))->assertDontSee(route('letters.index'))
-            ->assertDontSee(route('reports.team'))->assertDontSee(route('invoices.checks'));
+            ->assertDontSee(route('reports.team'));
+        $this->get(route('settings'))->assertForbidden();
+        $staff->update(['role' => 'viewer']);
+        $this->actingAs($staff)->get(route('dashboard'))->assertOk()
+            ->assertDontSee(route('settings'))->assertDontSee(route('invoices.checks'));
+        $this->get(route('settings'))->assertForbidden();
+        $this->get(route('invoices.checks'))->assertForbidden();
     }
 
     public function test_dashboard_counts_and_links_follow_invoice_visibility(): void
@@ -260,7 +267,7 @@ class InvoiceWorkflowTest extends TestCase
         $this->get($print)->assertOk()->assertDontSeeText('002-AE')->assertDontSeeText('001-SD');
     }
 
-    public function test_invoice_checks_distinguish_visits_and_restrict_history_to_admins(): void
+    public function test_invoice_checks_distinguish_visits_and_scope_staff_history(): void
     {
         $invoice = Invoice::where('status', 'pending')->sole();
         $other = Invoice::where('status', 'paid')->sole();
@@ -283,10 +290,23 @@ class InvoiceWorkflowTest extends TestCase
         $this->get($link)->assertOk();
         $this->get($sign($other->id), ['User-Agent' => 'ExampleBot'])->assertOk();
         $this->get($sign(99999))->assertStatus(410);
-        $this->actingAs($invoice->creator)->get($history)->assertForbidden();
+        $this->actingAs($invoice->creator)->get($history)->assertOk()
+            ->assertViewHas('rows', fn ($rows) => $rows->total() === 2)
+            ->assertSeeText($invoice->invoice_number)->assertDontSeeText($other->invoice_number)
+            ->assertDontSeeText('192.0.2.0/24')->assertDontSeeText('Chrome · Android');
+        $this->get(route('invoices.show', $invoice))->assertOk()
+            ->assertSee(route('invoices.checks', ['invoice' => $invoice->id]));
+        foreach (['invoice='.$other->id, 'q='.$other->invoice_number,
+                  'filter=automatic', 'filter=unseen', 'invoice=99999'] as $query) {
+            $this->get($history.'?'.$query)->assertOk()->assertViewHas('rows', fn ($rows) => $rows->total() === 0);
+        }
+        $this->get($history.'?filter=warnings')->assertOk()
+            ->assertViewHas('rows', fn ($rows) => $rows->total() === 1)
+            ->assertSeeText($invoice->invoice_number)->assertDontSeeText(__('checks.missing'));
         $this->get($sign($other->id))->assertOk();
         $this->assertDatabaseCount('invoice_checks', 5);
         $this->actingAs(User::where('role', 'admin')->sole());
+        $this->get($history)->assertOk()->assertSeeText('192.0.2.0/24')->assertSeeText('Chrome · Android');
         $this->get($history.'?filter=unseen')->assertOk()->assertSeeText($other->invoice_number)
             ->assertDontSeeText($invoice->invoice_number);
         $this->get($history.'?filter=warnings')->assertOk()->assertSeeText(__('checks.missing'))
@@ -296,6 +316,24 @@ class InvoiceWorkflowTest extends TestCase
             ->assertSeeText(__('messages.cancelled'))->assertDontSeeText($other->invoice_number);
         $this->get($history.'?date=2026-12-15')->assertDontSeeText($invoice->invoice_number);
         $this->travelBack();
+    }
+
+    public function test_staff_checks_omit_recycled_invoices_and_count_only_own_unseen_records(): void
+    {
+        $invoice = Invoice::where('status', 'pending')->sole();
+        $history = route('invoices.checks');
+        $this->actingAs($invoice->creator)->get($history.'?filter=unseen')->assertOk()
+            ->assertViewHas('rows', fn ($rows) => $rows->total() === 1)
+            ->assertSeeText($invoice->invoice_number);
+        $link = \Illuminate\Support\Facades\URL::signedRoute('invoice.verify', ['id' => $invoice->id], null, false);
+        $this->get($link)->assertOk();
+        $this->delete(route('invoices.destroy', $invoice))->assertRedirect();
+        foreach (['all', 'unseen', 'team'] as $filter) {
+            $this->get($history.'?filter='.$filter)->assertOk()
+                ->assertViewHas('rows', fn ($rows) => $rows->total() === 0);
+        }
+        $this->actingAs(User::where('role', 'admin')->sole())->get($history)->assertOk()
+            ->assertSeeText($invoice->invoice_number);
     }
 
     public function test_unavailable_log_does_not_block_verification(): void

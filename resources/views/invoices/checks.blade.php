@@ -6,7 +6,11 @@
   $unseen = $filter === 'unseen';
   $columns = $unseen
     ? ['messages.invoice_number', 'messages.customer', 'checks.issued', 'messages.status']
-    : ['messages.invoice_number', 'messages.customer', 'checks.time', 'checks.result', 'checks.kind', 'checks.client', 'checks.network'];
+    : ['messages.invoice_number', 'messages.customer', 'checks.time', 'checks.result', 'checks.kind'];
+  if (!$unseen && $user->isAdmin()) {
+      $columns[] = 'checks.client';
+      $columns[] = 'checks.network';
+  }
 @endphp
 <div class="card">
   <div class="card-header section-banner">
@@ -62,9 +66,13 @@
                   <span class="badge badge-{{ $row->result === 'missing' ? 'cancelled' : $row->result }}">{{ __($row->result === 'missing' ? 'checks.missing' : 'messages.'.$row->result) }}</span>
                 </td>
                 @unless($unseen)
-                  <td data-label="{{ __($columns[4]) }}">{{ __('checks.'.$row->kind) }} <bdi>{{ $row->username }}</bdi></td>
+                  <td data-label="{{ __($columns[4]) }}">{{ __('checks.'.$row->kind) }}
+                    @if($user->isAdmin()) <bdi>{{ $row->username }}</bdi> @endif
+                  </td>
+                  @if($user->isAdmin())
                   <td data-label="{{ __($columns[5]) }}"><bdi>{{ $row->client }} {{ $row->language }}</bdi></td>
                   <td data-label="{{ __($columns[6]) }}"><bdi dir="ltr">{{ $row->network ?? '—' }}</bdi></td>
+                  @endif
                 @endunless
               </tr>
             @endforeach
