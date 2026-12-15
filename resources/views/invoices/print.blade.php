@@ -44,7 +44,9 @@
 </head>
 <body class="print-body">
   <div class="print-toolbar no-print">
-    <a href="{{ route('invoices.show', $invoice) }}" class="back-link">{{ __('messages.back_to_invoice') }}</a>
+    <a href="{{ route('invoices.show', $invoice) }}" class="back-link"
+       data-dashboard="{{ route('dashboard') }}" data-dashboard-label="{{ __('messages.nav_dashboard') }}"
+       data-list="{{ route('invoices.index') }}" data-list-label="{{ __('messages.nav_invoices') }}">{{ __('messages.back_to_invoice') }}</a>
     <div class="pdf-actions">
       <button type="button" class="btn-print" id="download-pdf" hidden
         data-error="{{ __('messages.pdf_error') }}" data-busy="{{ __('messages.pdf_busy') }}">{{ __('messages.download_pdf') }}</button>
@@ -200,6 +202,17 @@
   @endif
   <script>
     (function() {
+      // Keep search and pagination out of the printable URL. Direct visits return to the invoice.
+      const back = document.querySelector('.back-link');
+      if (document.referrer) {
+        const source = new URL(document.referrer);
+        for (const key of ['dashboard', 'list']) {
+          if (source.origin === location.origin && source.origin + source.pathname === back.dataset[key]) {
+            back.href = source.href;
+            back.textContent = (document.documentElement.dir === 'rtl' ? '→ ' : '← ') + back.dataset[key + 'Label'];
+          }
+        }
+      }
       var btn = document.getElementById('btn-print');
       if (btn) btn.addEventListener('click', function() { window.print(); });
       if (window.location.search.indexOf('auto=1') !== -1) {

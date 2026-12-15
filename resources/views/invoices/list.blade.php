@@ -87,7 +87,7 @@
             @endif
             <td class="col-actions" data-label="{{ __('messages.actions') }}">
               <div class="invoice-row-actions">
-                <a href="{{ route('invoices.print', $inv) }}" target="_blank" class="btn btn-text btn-sm">{{ __('messages.print') }}</a>
+                <a href="{{ route('invoices.print', $inv) }}" class="btn btn-text btn-sm">{{ __('messages.print') }}</a>
                 @if($editable || $removable)
                 <details>
                   <summary>{{ __('messages.more_actions') }}</summary>
