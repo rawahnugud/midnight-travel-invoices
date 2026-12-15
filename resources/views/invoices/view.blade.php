@@ -28,7 +28,7 @@
       @if($removed)
       <a href="{{ route('invoices.bin') }}" class="btn btn-outline btn-sm">{{ __('messages.recycle_bin') }}</a>
       @else
-      <a href="{{ route('invoices.print', $invoice) }}" target="_blank" class="btn btn-primary btn-sm">{{ __('messages.print_pdf') }}</a>
+      <a href="{{ route('invoices.print', $invoice) }}" class="btn btn-primary btn-sm">{{ __('messages.print_pdf') }}</a>
       @endif
       @if($canRecord)
       <a href="#record-payment" class="btn btn-outline btn-sm">{{ __($historicalPayment ? 'messages.confirm_existing_payment' : 'messages.record_payment') }}</a>

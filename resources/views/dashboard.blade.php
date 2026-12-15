@@ -75,7 +75,7 @@
           <td data-label="{{ __('messages.date') }}">{{ \Carbon\Carbon::parse($inv->invoice_date)->format('Y-m-d') }}</td>
           <td data-label="{{ __('messages.status') }}"><span class="badge badge-{{ $inv->status }}">{{ __('messages.'.$inv->status) }}</span></td>
           <td class="num" data-label="{{ __('messages.total') }}"><bdi>{{ $inv->currency }} {{ number_format($inv->total, 2) }}</bdi></td>
-          <td class="num" data-label=""><a href="{{ route('invoices.print', $inv) }}" target="_blank" rel="noopener" class="btn btn-text btn-sm">
+          <td class="num" data-label=""><a href="{{ route('invoices.print', $inv) }}" class="btn btn-text btn-sm">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM16 11h2"/></svg>
             {{ __('messages.print') }}</a></td>
         </tr>

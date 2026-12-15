@@ -491,6 +491,19 @@ class InvoiceWorkflowTest extends TestCase
         ];
     }
 
+    public function test_print_links_stay_in_the_current_tab(): void
+    {
+        $this->actingAs(User::where('role', 'admin')->sole());
+        $invoice = Invoice::where('status', 'pending')->sole();
+        foreach ([route('dashboard'), route('invoices.index'), route('invoices.show', $invoice)] as $url) {
+            $this->get($url)->assertOk()->assertSee(route('invoices.print', $invoice))
+                ->assertDontSee('target="_blank"', false);
+        }
+        $this->get(route('invoices.print', $invoice))->assertOk()
+            ->assertSee(route('invoices.show', $invoice))
+            ->assertSee('data-list="'.route('invoices.index').'"', false);
+    }
+
     public function test_print_density_and_currency_follow_invoice_items(): void
     {
         $this->actingAs(User::where('role', 'admin')->sole());
