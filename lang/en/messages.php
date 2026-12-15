@@ -136,6 +136,7 @@ return [
     'login' => 'Login',
     'username' => 'Username',
     'password' => 'Password',
+    'welcome_back' => 'Welcome back',
     'sign_in' => 'Sign in',
 
     // Settings

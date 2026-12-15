@@ -5,42 +5,58 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>{{ __('messages.login') }} — {{ optional($business)->company_name ?? __('messages.app_name') }}</title>
   @include('partials.favicon')
+  <link rel="stylesheet" href="{{ asset('css/style.css').'?v='.filemtime(public_path('css/style.css')) }}">
   @if(optional($business)->primary_color ?? null)
   <style>:root { --mt-accent: {{ $business->primary_color }}; --mt-gold: {{ $business->accent_color }}; }</style>
   @endif
-  <link rel="stylesheet" href="{{ asset('css/style.css') }}">
 </head>
-<body class="login-page">
-  <div class="locale-switcher-login">
-    <a href="{{ route('locale.switch', 'en') }}" class="locale-link {{ app()->getLocale() === 'en' ? 'active' : '' }}" hreflang="en">EN</a>
-    <span class="locale-sep" aria-hidden="true">|</span>
-    <a href="{{ route('locale.switch', 'ar') }}" class="locale-link {{ app()->getLocale() === 'ar' ? 'active' : '' }}" hreflang="ar">ع</a>
-  </div>
-  <div class="login-card">
-    <div class="login-brand">
-      @if(optional($business)->login_logo_url)
-      <img src="{{ $business->login_logo_url }}" alt="{{ optional($business)->company_name ?? 'Logo' }}" class="login-logo-img" style="max-height:56px; max-width:180px; object-fit:contain; margin-bottom:0.75rem;" loading="lazy">
-      @else
-      <span class="login-logo">MT</span>
-      @endif
-      <h1>{{ optional($business)->company_name ?? __('messages.app_name') }}</h1>
-      <p>{{ __('messages.invoice_system') }}</p>
+<body class="signin-page">
+  <main class="signin-card">
+    <div class="signin-scene">
+      <h1>{{ __('messages.invoice_system') }}</h1>
+      <p><bdi>{{ optional($business)->company_name ?? __('messages.app_name') }}</bdi></p>
+      <img src="{{ asset('login-flight.svg') }}" alt="" width="460" height="430">
     </div>
-    <form method="post" action="{{ route('login') }}" class="login-form">
-      @csrf
-      @if($errors->any())
-      <div class="alert alert-error">{{ $errors->first() }}</div>
-      @endif
-      <div class="form-group">
-        <label for="username">{{ __('messages.username') }}</label>
-        <input type="text" id="username" name="username" value="{{ old('username') }}" required autofocus>
+    <div class="signin-panel">
+      <div class="signin-brand">
+        @if(optional($business)->login_logo_url)
+          <img src="{{ $business->login_logo_url }}" alt="{{ optional($business)->company_name ?? __('messages.app_name') }}">
+        @else
+          <span class="signin-monogram">MT</span>
+        @endif
+        <div class="signin-languages" dir="ltr">
+          @foreach(['en' => 'EN', 'ar' => 'العربية'] as $code => $label)
+            <a href="{{ route('locale.switch', $code) }}" lang="{{ $code }}" hreflang="{{ $code }}"
+               @if(app()->getLocale() === $code) aria-current="true" @endif>{{ $label }}</a>
+          @endforeach
+        </div>
       </div>
-      <div class="form-group">
-        <label for="password">{{ __('messages.password') }}</label>
-        <input type="password" id="password" name="password" required>
-      </div>
-      <button type="submit" class="btn btn-primary btn-block">{{ __('messages.sign_in') }}</button>
-    </form>
-  </div>
+      <h2>{{ __('messages.welcome_back') }}</h2>
+      <form method="post" action="{{ route('login') }}" class="login-form">
+        @csrf
+        @if($errors->any())
+          <div class="alert alert-error" role="alert">{{ $errors->first() }}</div>
+        @endif
+        <div class="form-group">
+          <label for="username">{{ __('messages.username') }}</label>
+          <div class="signin-field">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg>
+            <input type="text" id="username" name="username" value="{{ old('username') }}" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="password">{{ __('messages.password') }}</label>
+          <div class="signin-field">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v3"/></svg>
+            <input type="password" id="password" name="password" autocomplete="current-password" required>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">
+          {{ __('messages.sign_in') }}
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>
+        </button>
+      </form>
+    </div>
+  </main>
 </body>
 </html>

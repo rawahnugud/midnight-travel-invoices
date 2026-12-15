@@ -40,6 +40,25 @@ class InvoiceWorkflowTest extends TestCase
         $this->seed(DatabaseSeeder::class);
     }
 
+    public function test_sign_in_page_preserves_branding_and_form_in_both_languages(): void
+    {
+        $settings = \App\Models\BusinessSetting::get();
+        $settings->update(['login_logo_path' => 'business/login-test.png']);
+        \App\Models\BusinessSetting::clearCache();
+        foreach (['en' => 'ltr', 'ar' => 'rtl'] as $locale => $direction) {
+            $this->withSession(['locale' => $locale])->get(route('login'))->assertOk()
+                ->assertSee('dir="'.$direction.'"', false)->assertSeeText(__('messages.welcome_back'))
+                ->assertSee(asset('business/login-test.png'))->assertSee(asset('login-flight.svg'))
+                ->assertSee('method="post" action="'.route('login').'"', false)
+                ->assertSee('name="_token"', false)->assertSee('autocomplete="username"', false)
+                ->assertSee('autocomplete="current-password"', false);
+        }
+        $this->from(route('login'))->post(route('login'), ['username' => 'Example', 'password' => ''])
+            ->assertSessionHasErrors('password');
+        $this->get(route('login'))->assertOk()->assertSee('role="alert"', false)
+            ->assertSee('value="Example"', false);
+    }
+
     public function test_workspace_pages_render_in_both_languages_and_keep_admin_links_private(): void
     {
         $this->actingAs(User::where('role', 'admin')->sole());
