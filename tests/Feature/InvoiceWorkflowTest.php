@@ -40,6 +40,28 @@ class InvoiceWorkflowTest extends TestCase
         $this->seed(DatabaseSeeder::class);
     }
 
+    public function test_dashboard_counts_and_links_follow_invoice_visibility(): void
+    {
+        $staff = User::where('role', 'staff')->sole();
+        $admin = User::where('role', 'admin')->sole();
+        $pending = Invoice::where('status', 'pending')->sole();
+        $paid = Invoice::where('status', 'paid')->sole();
+        $this->actingAs($staff)->get(route('dashboard'))->assertOk()
+            ->assertViewHas('stats', fn ($stats) => $stats['total_invoices'] == 1
+                && $stats['counts']->get('pending') == 1 && $stats['revenue']->isEmpty())
+            ->assertSeeText($pending->invoice_number)->assertDontSeeText($paid->invoice_number);
+        $response = $this->actingAs($admin)->withSession(['locale' => 'ar'])->get(route('dashboard'))
+            ->assertOk()->assertSeeText($paid->invoice_number)
+            ->assertViewHas('stats', fn ($stats) => $stats['total_invoices'] == 2
+                && $stats['counts']->get('paid') == 1 && $stats['revenue']->get('USD') == 345);
+        foreach (['all', 'pending', 'paid', 'draft', 'cancelled'] as $filter) {
+            $response->assertSee(route('invoices.index', ['filter' => $filter]), false);
+        }
+        $this->delete(route('invoices.destroy', $pending))->assertRedirect();
+        $this->get(route('dashboard'))->assertViewHas('stats', fn ($stats) => $stats['total_invoices'] == 1
+            && !$stats['counts']->has('pending') && !$stats['counts']->has('cancelled'));
+    }
+
     public function test_design_settings_can_replace_the_browser_icon(): void
     {
         $this->actingAs(User::where('role', 'admin')->firstOrFail());
