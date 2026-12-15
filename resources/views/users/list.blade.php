@@ -3,8 +3,8 @@
 @section('content')
 @php $activePage = 'users'; $pageTitle = __('messages.users'); @endphp
 <div class="card">
-  <div class="card-header">
-    <h2>{{ __('messages.users') }}</h2>
+  <div class="card-header section-banner">
+    <h2>@include('partials.menu-icon', ['icon' => 'users'])<span>{{ __('messages.users') }}</span> <span class="section-count">{{ number_format($users->count()) }}</span></h2>
     <button type="button" class="btn btn-primary btn-sm" id="open-add-user">{{ __('messages.add_user') }}</button>
   </div>
   <div class="card-body">
@@ -37,7 +37,7 @@
       <tbody>
         @foreach($users as $u)
         <tr>
-          <td data-label="{{ __('messages.username') }}">{{ $u->username }}</td>
+          <td data-label="{{ __('messages.username') }}"><span class="user-label"><span class="user-initial" aria-hidden="true">{{ mb_strtoupper(mb_substr($u->username, 0, 1)) }}</span><bdi>{{ $u->username }}</bdi></span></td>
           <td data-label="{{ __('messages.email') }}">{{ $u->email ?? '—' }}</td>
           <td data-label="{{ __('messages.role') }}"><span class="badge badge-{{ $u->role }}">{{ __("messages.{$u->role}") }}</span></td>
           <td data-label="{{ __('messages.created') }}">{{ $u->created_at ? \Carbon\Carbon::parse($u->created_at)->format('Y-m-d') : '—' }}</td>

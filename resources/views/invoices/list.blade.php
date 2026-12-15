@@ -3,8 +3,8 @@
 @section('content')
 @php $activePage = 'invoices'; $pageTitle = __('messages.invoices'); @endphp
 <div class="card">
-  <div class="card-header">
-    <h2>{{ __('messages.invoices') }}</h2>
+  <div class="card-header section-banner">
+    <h2>@include('partials.menu-icon', ['icon' => 'invoices'])<span>{{ __('messages.invoices') }}</span> <span class="section-count">{{ number_format($invoices->total()) }}</span></h2>
     <div class="header-actions">
       @if($user?->isAdmin())
       <a href="{{ route('invoices.bin') }}" class="btn btn-outline btn-sm">{{ __('messages.recycle_bin') }}</a>

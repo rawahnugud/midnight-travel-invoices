@@ -7,11 +7,14 @@
 @endphp
 
 <div class="card">
+  <div class="card-header section-banner">
+    <h2>@include('partials.menu-icon', ['icon' => 'reports'])<span>{{ __('reports.title') }}</span></h2>
+  </div>
   <div class="card-body">
     @if($errors->any())
     <div class="alert alert-error" role="alert">{{ $errors->first() }}</div>
     @endif
-    <form action="{{ route('reports.team') }}" method="get">
+    <form class="report-filters" action="{{ route('reports.team') }}" method="get">
       <div class="form-row two-cols">
         <div class="form-group">
           <label for="report-user">{{ __('reports.creator') }}</label>
@@ -59,7 +62,7 @@
 <div class="card">
   <div class="card-header"><h2>{{ __('reports.' . $section) }}</h2></div>
   <div class="card-body">
-    @if($section === 'totals')<p>{{ __('reports.scope') }}</p>@endif
+    @if($section === 'totals')<p class="scope-note">{{ __('reports.scope') }}</p>@endif
     @if($entries->isEmpty())
     <p class="empty-state">{{ __('reports.no_matches') }}</p>
     @else
@@ -88,8 +91,8 @@
             @endif
             <td data-label="{{ __('messages.currency') }}"><bdi>{{ $row->currency }}</bdi></td>
             <td data-label="{{ __('messages.invoices') }}">{{ $row->invoice_count }}</td>
-            <td data-label="{{ __('messages.paid') }}">{{ $row->paid_count }}</td>
-            <td data-label="{{ __('messages.pending') }}">{{ $row->pending_count }}</td>
+            <td data-label="{{ __('messages.paid') }}"><span class="badge badge-paid">{{ $row->paid_count }}</span></td>
+            <td data-label="{{ __('messages.pending') }}"><span class="badge badge-pending">{{ $row->pending_count }}</span></td>
             <td data-label="{{ __('reports.invoiced') }}" class="num"><bdi>{{ number_format($row->invoiced_amount, 2) }}</bdi></td>
             <td data-label="{{ __('messages.outstanding_balance') }}" class="num"><bdi>{{ number_format($row->outstanding_amount, 2) }}</bdi></td>
           </tr>
