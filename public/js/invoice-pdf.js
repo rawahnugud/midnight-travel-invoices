@@ -258,7 +258,7 @@
     try {
       await Promise.all(all('img').map(image => image.decode()));
       const link = document.createElement('a');
-      link.download = number.replace(/[^a-zA-Z0-9_-]/g, '_') + '.pdf';
+      link.download = (document.title.trim() || number).replace(/[\\/:*?"<>|\x00-\x1f]/g, '_') + '.pdf';
       link.href = URL.createObjectURL(render());
       document.body.appendChild(link);
       link.click();
