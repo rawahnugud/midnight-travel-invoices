@@ -9,9 +9,14 @@ use Illuminate\Validation\ValidationException;
 
 class LoginController extends Controller
 {
-    public function showLoginForm()
+    public function showLoginForm(Request $request)
     {
-        return view('auth.login');
+        if ($request->ajax()) {
+            return response()->json(['token' => csrf_token()])
+                ->header('Cache-Control', 'private, no-store');
+        }
+
+        return response()->view('auth.login')->header('Cache-Control', 'private, no-store');
     }
 
     public function login(Request $request)

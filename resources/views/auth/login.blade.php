@@ -34,7 +34,13 @@
       <h2>{{ __('messages.welcome_back') }}</h2>
       <form method="post" action="{{ route('login') }}" class="login-form">
         @csrf
-        @if($errors->any())
+        @if(request()->boolean('expired'))
+          <div class="alert alert-error" role="alert">
+            {{ app()->getLocale() === 'ar'
+                ? 'انتهت صلاحية صفحة الدخول. حاول تسجيل الدخول مجدداً. إذا تكررت المشكلة، تأكد من السماح بملفات تعريف الارتباط لهذا الموقع.'
+                : 'This sign-in page expired. Please sign in again. If this repeats, check that cookies are allowed for this site.' }}
+          </div>
+        @elseif($errors->any())
           <div class="alert alert-error" role="alert">{{ $errors->first() }}</div>
         @endif
         <div class="form-group">
@@ -58,5 +64,40 @@
       </form>
     </div>
   </main>
+  <script>
+    if (window.fetch && window.AbortController) {
+      const form = document.querySelector('.login-form');
+      const button = form.querySelector('button[type="submit"]');
+      window.addEventListener('pageshow', () => { button.disabled = false; });
+
+      form.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (button.disabled) return;
+        button.disabled = true;
+
+        // Another tab or an idle session may have changed the token.
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 5000);
+        try {
+          const response = await fetch(form.action, {
+            mode: 'same-origin',
+            cache: 'no-store',
+            headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+            signal: controller.signal
+          });
+          if (response.ok) {
+            const { token } = await response.json();
+            if (typeof token === 'string' && token) form.elements._token.value = token;
+          }
+        } catch {
+          // Keep the original token and let the server validate it.
+        } finally {
+          clearTimeout(timeout);
+        }
+        if (form.reportValidity()) form.submit();
+        else button.disabled = false;
+      });
+    }
+  </script>
 </body>
 </html>
