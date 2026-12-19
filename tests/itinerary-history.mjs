@@ -94,5 +94,26 @@ for (const lang of ['en','ar']) {
     assert.equal(back.find(input=>input.name==='from').value,'DXB');
     assert.equal(back.find(input=>input.name==='to').value,'PZU');
     assert.equal(back.find(input=>input.type==='date').value,'');
+
+    // A saved connecting ticket can contain a second report before arrival.
+    draft.segments[0].report='05:00';
+    draft.segments.push({flight:'3T203',airline:'Tarco Aviation',from:'JED',to:'DXB',
+        dep:'10 Jan 27 12:30',arr:'10 Jan 27 16:00',report:'09:30'});
+    el('trip-edit').hidden=true;
+    el('trip-history').hidden=false;
+    el('trip-history').open=true;
+    el('trip-history').ontoggle();
+    await new Promise(resolve=>setImmediate(resolve));
+    await el('history-results').querySelector('button').onclick();
+    el('trip-edit').onsubmit({preventDefault(){}});
+    const cards=el('trip-output').querySelectorAll('section');
+    assert.equal(cards.length,2);
+    assert(cards[0].querySelectorAll('bdi').some(n=>n.textContent==='05:00'));
+    assert(!cards[1].querySelectorAll('bdi').some(n=>n.textContent==='09:30'));
+    await el('save-trip').onclick();
+    assert.equal(saved.segments[1].report,'09:30');
+    el('trip-edit').oninput({target:controls[0]});
+    await el('save-trip').onclick();
+    assert.equal(saved.segments[1].report,'');
 }
 console.log('History checks passed');
