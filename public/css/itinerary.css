@@ -159,3 +159,29 @@ html[lang=en] #trip-paper .trip-labels small,html[lang=en] #trip-paper .trip-sto
     #trip-paper.trip-compact section {margin:6px 0}
     #trip-paper.trip-compact footer {margin:5px 0}
 }
+
+/* Manual and imported flights share the same local-time controls. */
+#trip-edit input[name=reference],#trip-edit input[name=flight] {text-transform:uppercase}
+#trip-edit input[name=reference] {max-width:280px}
+#trip-edit .trip-fields {grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 14px}
+#trip-edit .trip-fields label,#trip-edit .trip-pair {min-width:0;align-self:end}
+#trip-edit .trip-pair {display:grid;grid-template-columns:1.2fr 1fr;gap:12px;grid-column:span 2}
+#trip-edit .trip-fields input {box-sizing:border-box;min-width:0;min-height:42px;margin-bottom:0}
+#trip-edit .trip-fields input:focus {outline:2px solid var(--mt-accent,#861344);outline-offset:1px}
+#trip-edit #people label {grid-column:span 2}
+#trip-edit fieldset {padding:16px;background:#fdfdfe}
+#trip-edit fieldset button {margin-top:12px}
+#trip-edit .manual-help {padding:10px 14px;background:#fcf9f3;border-radius:8px;font-size:14px}
+@media(max-width:1060px){
+    #trip-edit .trip-fields {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:620px){
+    #trip-edit .trip-fields input {font-size:16px}
+    #trip-edit .trip-fields {gap:12px 8px}
+    #trip-edit .field-from,#trip-edit .field-to,#trip-edit .field-legTicket {grid-column:span 2}
+    #trip-edit fieldset {padding:10px}
+    #trip-edit .trip-pair {gap:8px}
+}
+@media(max-width:390px){
+    #trip-edit .trip-pair {grid-template-columns:1fr}
+}
