@@ -222,6 +222,7 @@
       }
     })();
   </script>
+  <script src="{{ asset('js/a4-pdf.js') }}?v=1"></script>
   <script src="{{ asset('js/invoice-pdf.js') }}?v={{ filemtime(public_path('js/invoice-pdf.js')) }}"></script>
 </body>
 </html>
