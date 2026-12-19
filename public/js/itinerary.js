@@ -156,29 +156,53 @@ editor.onsubmit=e=>{
     const output=el('trip-output');
     output.replaceChildren();
     el('trip-code').textContent=editor.elements.reference.value.toUpperCase();
-    for (const p of entries('people')) {
+    const people=entries('people');
+    const heading=add(output,'div','','traveller trip-labels');
+    add(heading,'small',tr('Passenger','المسافر'));
+    if (people.some(p=>p.ticket)) add(heading,'small',fields.ticket);
+    for (const p of people) {
         const line=add(output,'div','','traveller');
         add(line,'strong',p.name).dir='auto';
-        if(p.ticket) add(line,'bdi',fields.ticket+' · '+p.ticket);
+        if (p.ticket) add(line,'bdi',p.ticket);
     }
-    for (const leg of entries('legs')) {
+    const legs=entries('legs');
+    paper.classList.toggle('trip-compact',legs.length>=3);
+    for (const leg of legs) {
         const card=add(output,'section');
-        add(card,'h3',leg.airline+'   /   '+leg.flight).dir='auto';
+        const heading=add(card,'h3');
+        add(heading,'bdi',leg.airline);
+        add(heading,'bdi',leg.flight,'trip-flight');
         const route=add(card,'div','','trip-route');
         for (const [city,time,terminal] of [['from','dep','originTerminal'],['to','arr','destinationTerminal']]) {
-            if (city==='to') add(route,'span',ar?'←':'→');
-            const col=add(route,'div');
-            add(col,'small',fields[city]);
-            add(col,'strong',leg[city]).dir='auto';
-            add(col,'div',leg[time]).dir='auto';
-            if (leg[terminal]) add(col,'small',fields[terminal]+' '+leg[terminal]);
+            if (city==='to') {
+                const connector=add(route,'div','','trip-connector');
+                connector.append(el('trip-plane').content.cloneNode(true));
+            }
+            const col=add(route,'div','','trip-stop');
+            const airport=leg[city].match(/^(.+?)\s*\(([A-Z]{3})\)$/i);
+            const stamp=leg[time].match(/^(.+?)\s+([0-2]?\d:[0-5]\d)$/);
+            add(col,'small',city==='from' ? tr('Departure','المغادرة') : tr('Arrival','الوصول'));
+            const main=add(col,'div','','trip-time');
+            if (airport) add(main,'bdi',airport[2].toUpperCase());
+            add(main,'strong',stamp ? stamp[2] : leg[time]).dir='auto';
+            add(col,'bdi',airport ? airport[1] : leg[city],'trip-city');
+            const meta=add(col,'div','','trip-meta');
+            if (stamp) add(meta,'bdi',stamp[1]);
+            if (leg[terminal]) {
+                if (stamp) add(meta,'span',' · ');
+                add(meta,'span',tr('Terminal','صالة')+' ');
+                add(meta,'bdi',leg[terminal]);
+            }
         }
         const details=add(card,'div','','trip-details');
         for (const key of ['report','cabin','bags','hand']) {
-            if(!leg[key]) continue;
+            if (!leg[key]) continue;
             const detail=add(details,'div');
             add(detail,'small',fields[key]);
-            add(detail,'bdi',leg[key]);
+            const value=['bags','hand'].includes(key)
+                ? leg[key].replace(/(\d)\s*pc\s*\/\s*/i,'$1 pc / ').replace(/(\d)\s*kg\b/i,'$1 kg')
+                : leg[key];
+            add(detail,'bdi',value);
         }
     }
     preview(true);

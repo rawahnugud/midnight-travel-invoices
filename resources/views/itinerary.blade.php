@@ -2,7 +2,7 @@
 @section('title', $pageTitle)
 @section('content')
 @php($ar = app()->getLocale() === 'ar')
-<link rel="stylesheet" href="{{ asset('css/itinerary.css') }}">
+<link rel="stylesheet" href="{{ asset('css/itinerary.css').'?v=3' }}">
 <div id="trip-tool">
   <section class="trip-panel">
     <h2>{{ $ar ? 'تحويل التذكرة إلى برنامج سفر' : 'Create a travel itinerary' }}</h2>
@@ -38,16 +38,21 @@
         <strong>{{ optional($business)->company_name ?: 'Midnight Travel' }}</strong>
       @endif
       <div><h2>{{ $ar ? 'برنامج السفر' : 'Travel itinerary' }}</h2>
-        {{ $ar ? 'مرجع الحجز' : 'Booking reference' }} · <bdi id="trip-code"></bdi>
+        <span>{{ $ar ? 'مرجع الحجز' : 'Booking reference' }}</span> <bdi dir="ltr" id="trip-code"></bdi>
       </div>
     </header>
+    <template id="trip-plane">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
+        <path d="M22 10.5c1.9.5 1.9 2.5 0 3H15L9 22H7l3-8.5H4L2 16H1l1-4-1-4h1l2 2.5h6L7 2h2l6 8.5z"/>
+      </svg>
+    </template>
     <div id="trip-output"></div>
     <footer>
-      <p>{{ $ar ? 'الأوقات محلية لكل مطار. يرجى تأكيد مواعيد الرحلات مع الناقل قبل السفر. احتفظ بالتذكرة الأصلية.' : 'All times are local to each airport. Confirm flight times with the airline before travel and keep your original ticket.' }}</p>
+      <p>{{ $ar ? 'جميع الأوقات بالتوقيت المحلي لكل مطار. تأكد من مواعيد الرحلات مع شركة الطيران واحتفظ بتذكرتك الأصلية.' : 'Times are local to each airport. Confirm your schedule with the airline and keep your original ticket.' }}</p>
       <strong>{{ optional($business)->company_name }}</strong>
       <div dir="ltr">{{ implode(' · ', array_filter([optional($business)->phone, optional($business)->email, optional($business)->website])) }}</div>
     </footer>
   </article>
 </div>
-<script type="module" src="{{ asset('js/itinerary.js').'?v=2' }}"></script>
+<script type="module" src="{{ asset('js/itinerary.js').'?v=3' }}"></script>
 @endsection
