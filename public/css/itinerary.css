@@ -27,17 +27,17 @@
 #trip-paper img {max-width:39%; max-height:64px; object-fit:contain}
 #trip-paper h2 {font-size:22px; margin:0 0 5px}
 #trip-paper header span, #trip-paper .trip-meta {font-size:13px;color:#46556a}
-#trip-code {display:inline-block; background:#f9edf3; color:var(--brand); padding:2px 9px; border-radius:5px; font-size:15px;font-weight:700;letter-spacing:1.5px;margin-inline-start:6px}
+#trip-code {display:inline-block; background:#f7ecd9; color:var(--brand); padding:2px 9px; border-radius:5px; font-size:15px;font-weight:700;letter-spacing:1.5px;margin-inline-start:6px}
 #trip-paper .traveller {padding:3px 0; gap:10px; break-inside:avoid}
 #trip-paper .traveller bdi {letter-spacing:1px;font-weight:600}
 #trip-paper small {display:block; font-size:12px; color:#536277; font-weight:400}
 #trip-paper .trip-labels {padding:0;break-after:avoid}
 #trip-paper section {
-    break-inside:avoid; border:1px solid #dfd6dd; overflow:hidden;
+    break-inside:avoid; border:1px solid #e5ded4; overflow:hidden;
     border-radius:11px; margin:16px 0; padding:0 17px;
 }
 #trip-paper h3 {
-    margin:0 -17px; font-size:15px; color:var(--brand); padding:10px 17px; background:#faf2f6;
+    margin:0 -17px; font-size:15px; color:var(--brand); padding:10px 17px; background:#fbf6ed;
     border-bottom:1px solid #dfe4ea; gap:10px; font-weight:700;
 }
 #trip-paper .trip-flight {letter-spacing:.6px}
