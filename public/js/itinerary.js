@@ -26,24 +26,121 @@ function add(parent,tag,text,style) {
     parent.append(node);
     return node;
 }
-function row(id, values = {}) {
+const months='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+const pad=n=>String(n).padStart(2,'0');
+const carriers={'3T':'Tarco Aviation',J4:'Badr Airlines',SD:'Sudan Airways',MS:'EgyptAir',ET:'Ethiopian Airlines',
+    QR:'Qatar Airways',EK:'Emirates',FZ:'flydubai',G9:'Air Arabia',SV:'Saudia',TK:'Turkish Airlines'};
+const airports={PZU:'Port Sudan',KRT:'Khartoum',KSL:'Kassala',EBD:'El Obeid',CAI:'Cairo Intl',SPX:'Sphinx',
+    ADD:'Addis Ababa',NBO:'Nairobi',JUB:'Juba',EBB:'Entebbe/Kampala',ASM:'Asmara',DOH:'Doha',JED:'Jeddah',
+    RUH:'Riyadh',MED:'Madinah',DMM:'Dammam',DXB:'Dubai Intl',SHJ:'Sharjah',AUH:'Abu Dhabi',MCT:'Muscat',IST:'Istanbul'};
+const suggestions={
+    airport:Object.entries(airports).map(([code,city])=>city+' ('+code+')'),
+    airline:Object.values(carriers),cabin:['Economy class','Premium economy','Business class','First class'],
+    bags:['1Pc/20Kg','1Pc/23Kg','2Pc/23Kg','2Pc/32Kg','20 Kg','23 Kg','30 Kg','46 Kg','0Pc/0 Kg'],
+    hand:['5 Kg','7 Kg','8 Kg','10 Kg']
+};
+for(const [key,choices] of Object.entries(suggestions)){
+    const list=add(editor,'datalist');
+    list.id='options-'+key;
+    for(const value of choices) add(list,'option').value=value;
+}
+function splitStamp(value) {
+    const match=value.match(/^(?:(\d{1,2})[- /]([a-z]{3})[- /](\d{2}|\d{4})\s+)?([01]?\d|2[0-3]):([0-5]\d)$/i);
+    if(!match) return;
+    const time=pad(match[4])+':'+match[5];
+    if(!match[1]) return {date:'',time};
+    const month=months.findIndex(m=>m.toLowerCase()===match[2].toLowerCase())+1;
+    const year=match[3].length===2?'20'+match[3]:match[3];
+    if(!month || new Date(Date.UTC(+year,month-1,+match[1])).getUTCDate()!==+match[1]) return;
+    return {date:year+'-'+pad(month)+'-'+pad(match[1]),time};
+}
+function stamp(date,time) {
+    if(!date || !time) return time;
+    const [year,month,day]=date.split('-');
+    return day+' '+months[+month-1]+' '+year+' '+time;
+}
+function scheduleField(body,key,value,initialDate) {
+    const optional=key==='report';
+    const original=splitStamp(value);
+    // Keep unrecognised historical text available for correction.
+    if(value && (!original || (!optional && !original.date))) return;
+    const pair=add(body,'div','','trip-pair');
+    const title=key==='dep'?tr('Departure','المغادرة'):key==='arr'?tr('Arrival','الوصول'):tr('Report at airport','الحضور للمطار');
+    const date=add(add(pair,'label',title+tr(' date',' • التاريخ')+(optional?'':' *')),'input');
+    date.type='date';
+    date.required=!optional;
+    date.min='2000-01-01';
+    date.max='2099-12-31';
+    date.value=original?.date||initialDate||'';
+    const time=add(add(pair,'label',title+tr(' time',' • الوقت')+(optional?'':' *')),'input');
+    time.type='time';
+    time.name=key;
+    time.required=!optional || !!date.value;
+    time.value=original?.time||'';
+    if(optional) date.oninput=()=>time.required=!!date.value;
+    // Preserve untouched stamps byte-for-byte for the history fingerprint.
+    time.readStamp=()=>original && original.date===date.value && original.time===time.value
+        ? value : stamp(date.value,time.value);
+    return {date,time};
+}
+function row(id, values = {}, initialDate='') {
     const group = el(id);
     const person = id === 'people';
     const line = add(group,'fieldset');
-    const keys = Object.keys(fields);
     add(line,'legend',person ? tr('Passenger','المسافر') : tr('Flight details','بيانات الرحلة'));
     const body = add(line,'div','','trip-fields');
-    for (const key of person ? keys.slice(0,2) : keys.slice(2)) {
+    const inputs={},schedule={};
+    const keys=person?['name','ticket']:['flight','airline','from','to','dep','arr','report','originTerminal',
+        'destinationTerminal','cabin','bags','hand','legTicket'];
+    for (const key of keys) {
+        const value=values[key]||'';
+        if(['dep','arr','report'].includes(key)){
+            schedule[key]=scheduleField(body,key,value,key==='report'?'':initialDate);
+            if(schedule[key]) continue;
+        }
         const needed = required.includes(key);
-        const label = add(body,'label',fields[key]+(needed?' *':''));
-        const input = add(label,'input');
+        const label = add(body,'label',fields[key]+(needed?' *':''),'field-'+key);
+        const input = inputs[key]=add(label,'input');
         input.name = key;
         input.dir = 'auto';
         input.required = needed;
         input.maxLength = 90;
-        input.pattern = ['ticket','legTicket'].includes(key) ? '[0-9]{3}-?[0-9]{10}' : '.*\\S.*';
-        input.value = values[key] || '';
-        if (key==='dep'||key==='arr') input.placeholder='17 Dec 2026 20:30';
+        const ticket=['ticket','legTicket'].includes(key);
+        input.pattern = ticket ? '[0-9]{3}-?[0-9]{10}' : '.*\\S.*';
+        if(ticket){
+            input.inputMode='numeric';
+            input.placeholder='000-1234567890';
+            input.oninput=()=>{input.value=input.value.replace(/\s/g,'');};
+        }
+        const list=['from','to'].includes(key)?'airport':key;
+        if(suggestions[list]) input.setAttribute?.('list','options-'+list);
+        input.value=value;
+        if(list==='airport'){
+            input.placeholder=tr('City or airport code','المدينة أو رمز المطار');
+            input.onchange=()=>{
+                const code=input.value.trim().toUpperCase();
+                if(Object.hasOwn(airports,code)) input.value=airports[code]+' ('+code+')';
+            };
+        }
+    }
+    if(!person){
+        inputs.flight.placeholder='3T117';
+        let automatic='';
+        inputs.flight.oninput=()=>{
+            const code=inputs.flight.value.trim().toUpperCase().replace(/\s/g,'');
+            if(!inputs.airline.value || inputs.airline.value===automatic){
+                automatic=carriers[code.slice(0,2)]||'';
+                inputs.airline.value=automatic;
+            }
+        };
+        inputs.flight.onchange=()=>inputs.flight.value=inputs.flight.value.trim().toUpperCase();
+        if(schedule.dep && schedule.arr){
+            let linked=!values.arr;
+            schedule.arr.date.oninput=()=>linked=false;
+            schedule.dep.date.oninput=()=>{
+                if(linked || !schedule.arr.date.value) schedule.arr.date.value=schedule.dep.date.value;
+            };
+        }
     }
     const remove = add(line,'button',tr('Remove','حذف'),'btn');
     remove.type='button';
@@ -55,6 +152,7 @@ function row(id, values = {}) {
     };
     group.firstElementChild.querySelector('button').hidden=group.children.length===1;
     el('reviewed').checked=false;
+    return line;
 }
 function fill({pnr='',passengers=[],segments=[]}={},id=null) {
     sourceId=id;
@@ -132,9 +230,21 @@ file.onchange=async()=>{
         editor.hidden=!el('legs').children.length;
     } finally {historyPanel.hidden=file.disabled=el('manual').disabled=false;}
 };
-el('manual').onclick=()=>fill();
+el('manual').onclick=()=>{
+    fill();
+    editor.scrollIntoView({block:'start'});
+    editor.elements.reference.focus?.();
+};
 el('add-person').onclick=()=>row('people');
-el('add-leg').onclick=()=>row('legs');
+el('add-leg').onclick=()=>row('legs').querySelector('input').focus?.();
+el('connect-leg').onclick=()=>{
+    const legs=entries('legs'),last=legs[legs.length-1];
+    row('legs',{from:last.to},splitStamp(last.arr)?.date).querySelector('input').focus?.();
+};
+el('return-leg').onclick=()=>{
+    const legs=entries('legs'),last=legs[legs.length-1];
+    row('legs',{from:last.to,to:legs[0].from}).querySelector('input').focus?.();
+};
 editor.oninput=e=>{if(e.target!==el('reviewed')) el('reviewed').checked=false;};
 // Local schedule times are airport wall times. Omit estimates on ambiguous dates.
 const zones = {
@@ -186,9 +296,15 @@ function connection(previous,leg) {
 }
 
 function entries(id) {
-    return [...el(id).children].map(line=>Object.fromEntries(
-        [...line.querySelectorAll('input')].filter(node=>node.name!=='legTicket'||node.value.trim())
-            .map(node=>[node.name,node.value.trim()])));
+    // Save in the original field order even when the editor displays flight first.
+    return [...el(id).children].map(line=>{
+        const data={};
+        for(const node of line.querySelectorAll('input')){
+            if(!node.name || (node.name==='legTicket' && !node.value.trim())) continue;
+            data[node.name]=node.readStamp ? node.readStamp() : node.value.trim();
+        }
+        return Object.fromEntries(Object.keys(fields).filter(key=>key in data).map(key=>[key,data[key]]));
+    });
 }
 function preview(show) {
     file.closest('section').hidden=show;

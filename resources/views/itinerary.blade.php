@@ -2,7 +2,7 @@
 @section('title', $pageTitle)
 @section('content')
 @php($ar = app()->getLocale() === 'ar')
-<link rel="stylesheet" href="{{ asset('css/itinerary.css').'?v=7' }}">
+<link rel="stylesheet" href="{{ asset('css/itinerary.css').'?v=8' }}">
 <div id="trip-tool">
   <section class="trip-panel">
     <h2>{{ $ar ? 'تحويل التذكرة إلى برنامج سفر' : 'Create a travel itinerary' }}</h2>
@@ -30,11 +30,14 @@
     <h2>{{ $ar ? 'مراجعة بيانات السفر' : 'Review travel details' }}</h2>
     <p>{{ $ar ? 'طابق الأسماء والتواريخ والأوقات وجميع الرحلات مع الأصل. لن تظهر الأسعار أو بيانات الجواز أو الدفع في النسخة النهائية.' : 'Compare every name, date, time and flight with the original. The itinerary excludes fares, passport details and payment information.' }}</p>
     <label>{{ $ar ? 'مرجع الحجز' : 'Booking reference' }}
-      <input name="reference" dir="ltr" required pattern="[a-zA-Z0-9]{3,12}" maxlength="12">
+      <input placeholder="ABC123" autocapitalize="characters" name="reference" dir="ltr" required pattern="[a-zA-Z0-9]{3,12}" maxlength="12">
     </label>
     <div id="people"></div>
     <button type="button" class="btn" id="add-person">{{ $ar ? '+ مسافر' : '+ Passenger' }}</button>
+    <p class="manual-help">{{ $ar ? 'أدخل التوقيت المحلي لكل مطار. عدّل تاريخ الوصول للرحلات الليلية. تاريخ الحضور اختياري.' : 'Use local airport times. Adjust the arrival date for overnight flights. The reporting date is optional.' }}</p>
     <div id="legs"></div>
+    <button type="button" class="btn" id="connect-leg">{{ $ar ? '+ رحلة مواصلة' : '+ Connection' }}</button>
+    <button type="button" class="btn" id="return-leg">{{ $ar ? '+ رحلة عودة' : '+ Return flight' }}</button>
     <button type="button" class="btn" id="add-leg">{{ $ar ? '+ رحلة' : '+ Flight' }}</button>
     <p><label><input type="checkbox" id="reviewed" required> {{ $ar ? 'راجعت جميع التفاصيل وطابقتها مع التذكرة.' : 'I checked all details against the original ticket.' }}</label></p>
     <button type="submit" class="btn btn-primary">{{ $ar ? 'معاينة برنامج السفر' : 'Preview itinerary' }}</button>
@@ -75,5 +78,5 @@
 </div>
 <script src="{{ asset('js/a4-pdf.js') }}?v=1"></script>
 <script src="{{ asset('js/itinerary-pdf.js') }}?v=2"></script>
-<script type="module" src="{{ asset('js/itinerary.js').'?v=9' }}"></script>
+<script type="module" src="{{ asset('js/itinerary.js').'?v=10' }}"></script>
 @endsection
