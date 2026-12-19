@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {parseTicket, readPdf, combineTickets} from '../public/js/trip-reader.js';
+import {parsePdfPage, parseTicket, readPdf, combineTickets} from '../public/js/trip-reader.js';
 
 const first = 'J4321 17:30 Port Sudan (PZU) Khartoum (KRT) 17-Dec-26 20:30 17-Dec-26 21:45 1 1 Economy class OK';
 const second = 'J4320 04:00 Khartoum (KRT) Port Sudan (PZU) 24 Dec 26 07:00 24 Dec 26 08:15 1 1 Economy class OK';
@@ -35,4 +35,18 @@ const overnight = parseTicket(header+' '+first.replace('17-Dec-26 21:45','18-Dec
 assert.equal(overnight.segments[0].bags,'46 Kg');
 assert.equal(overnight.segments[0].arr,'18-Dec-26 01:00');
 assert.equal(parseTicket(header+' '+first.replace('J4321','SD 123')).segments[0].airline,'Sudan Airways');
+
+const edited=header+' Travel Itinerary 3T123 03:00 Port Sudan (PZU) Entebbe/Kampala (EBB) 06:00 26 10:30 1 Economy class OK Fare Details Baggage allowance Excess bag paid Seat Hand baggage allowance PZU ➜ EBB 2Pc/23 Kg 0Pc/0 Kg 7kg USD 123 Fare Rules';
+const item=(str,x,y,width=30)=>({str,transform:[1,0,0,1,x,y],width});
+const table=[item('Departure',267,656),item('Arrival',309,656),item('terminal',356,656),
+    item('terminal',412,656),item('Cabin',467,656),item('3T123',36,632),
+    item('06:00',276,630),item('26',316,634),item('10:30',311,626),item('1',367,634),
+    item('22',308,642),item('-',316,642),item('Feb',320,642),item('22',268,639),item('Feb 26',280,639)];
+const corrected=parsePdfPage([{str:edited},...table]);
+assert.equal(corrected.segments[0].dep,'22 Feb 26 06:00');
+assert.equal(corrected.segments[0].arr,'22 Feb 26 10:30');
+assert.equal(corrected.segments[0].originTerminal,'1');
+assert.equal(corrected.segments[0].bags,'2Pc/23 Kg');
+assert.equal(corrected.segments[0].hand,'7kg');
+assert.equal(parseTicket(edited.replace('2Pc/23 Kg 0Pc/0 Kg 7kg','46 Kg 0 Kg').replace('Hand baggage allowance','')).segments[0].bags,'46 Kg');
 console.log('Itinerary checks passed');

@@ -1,4 +1,4 @@
-import {readPdf, scanTicket, combineTickets} from './trip-reader.js?v=2';
+import {readPdf, scanTicket, combineTickets} from './trip-reader.js?v=3';
 
 const el = id => document.getElementById(id);
 const ar = document.documentElement.lang === 'ar';
@@ -216,6 +216,11 @@ editor.onsubmit=e=>{
     el('trip-code').textContent=editor.elements.reference.value.toUpperCase();
     const people=entries('people');
     const legs=entries('legs');
+    const invalid=legs.findIndex(leg=>{
+        const start=instant(leg.from,leg.dep),end=instant(leg.to,leg.arr);
+        return start!==undefined && end!==undefined && start>=end;
+    });
+    if(invalid!==-1 && !confirm(tr('Arrival is not after departure. Check flight ','وقت الوصول لا يلي وقت المغادرة. راجع الرحلة ')+legs[invalid].flight+tr('. Continue anyway?','، هل تريد المتابعة؟'))) return;
     if(people.length!==1 && legs.some(leg=>leg.legTicket)){
         alert(tr('For groups, enter ticket numbers beside each passenger and clear flight ticket numbers.',
             'للمجموعات، أدخل أرقام التذاكر بجانب كل مسافر وامسح أرقام التذاكر من الرحلات.'));
@@ -352,12 +357,13 @@ historyPanel.ontoggle=()=>{
 el('trip-search').onsubmit=event=>{event.preventDefault();listHistory();};
 el('history-more').onclick=()=>listHistory(true);
 
+el('save-trip').onclick=()=>outputTrip(null);
 el('print-trip').onclick=()=>outputTrip(false);
 el('download-trip').onclick=()=>outputTrip(true);
 
 async function outputTrip(download) {
     const status=el('save-status');
-    el('back-trip').disabled=el('download-trip').disabled=el('print-trip').disabled=true;
+    el('save-trip').disabled=el('back-trip').disabled=el('download-trip').disabled=el('print-trip').disabled=true;
     status.textContent=tr('Saving…','جارٍ الحفظ…');
     let saved=false;
     try {
@@ -371,6 +377,7 @@ async function outputTrip(download) {
         status.textContent=tr('History save failed. Your preview is still here.','تعذّر الحفظ في السجل. المعاينة ما زالت متاحة.');
     }
     try {
+        if (download===null) return;
         if (!saved && !confirm(tr('Could not confirm saving to history. Continue anyway?','تعذّر تأكيد الحفظ في السجل. هل تريد المتابعة؟'))) return;
         if (!download) return window.print();
         const blob=await window.itineraryPdf(paper);
@@ -384,6 +391,21 @@ async function outputTrip(download) {
     } catch {
         status.textContent=tr('Could not export. Please try again or use browser print.','تعذّر التصدير. حاول مجدداً أو استخدم الطباعة من المتصفح.');
     } finally {
-        el('back-trip').disabled=el('download-trip').disabled=el('print-trip').disabled=false;
+        el('save-trip').disabled=el('back-trip').disabled=el('download-trip').disabled=el('print-trip').disabled=false;
     }
+}
+
+// Open the saved, permission-checked itinerary in the current tab for PDF export.
+const savedLink=globalThis.location?.hash.match(/^#saved-(\d+)$/);
+if(savedLink){
+    file.disabled=el('manual').disabled=historyPanel.hidden=true;
+    el('trip-status').textContent=tr('Loading…','جارٍ التحميل…');
+    request(historyPanel.dataset.open.replace('RECORD',savedLink[1])).then(draft=>{
+        fill(draft,Number(savedLink[1]));
+        editor.onsubmit({preventDefault(){}});
+        el('save-status').textContent=tr('Saved itinerary. Check the schedule before sharing.','برنامج محفوظ. تحقق من المواعيد قبل المشاركة.');
+    }).catch(()=>{
+        el('trip-status').textContent=tr('Could not open this itinerary.','تعذّر فتح برنامج السفر.');
+        historyPanel.hidden=false;
+    }).finally(()=>{file.disabled=el('manual').disabled=false;});
 }

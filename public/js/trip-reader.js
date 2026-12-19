@@ -11,7 +11,7 @@ export function parseTicket(raw) {
     const schedule = text.split(/Fare Details|Payment Receipt/i)[0];
     const rows = schedule.split(/(?=\b(?:[A-Z][A-Z0-9]|[0-9][A-Z])\s?\d{1,4}\s+\d{2}:\d{2}\b)/);
     for (const row of rows) {
-        const m = row.match(/^((?:[A-Z][A-Z0-9]|[0-9][A-Z])\s?\d{1,4})\s+(\d{2}:\d{2})\s+([A-Za-z ,.'-]{1,75}\([A-Z]{3}\))\s+([A-Za-z ,.'-]{1,75}\([A-Z]{3}\))/);
+        const m = row.match(/^((?:[A-Z][A-Z0-9]|[0-9][A-Z])\s?\d{1,4})\s+(\d{2}:\d{2})\s+([A-Za-z ,.‘’'\/-]{1,75}\([A-Z]{3}\))\s+([A-Za-z ,.‘’'\/-]{1,75}\([A-Z]{3}\))/);
         if (!m) continue;
         const [,number,report,from,to] = m;
         const flight = number.replace(' ','');
@@ -26,6 +26,19 @@ export function parseTicket(raw) {
             airline:airlines[flight.slice(0,2)] || ''});
     }
     const allowance = text.split(/Fare Details/i)[1]?.split(/Fare Rules|Payment Receipt/i)[0] || '';
+    // Excess baggage purchased is separate from both free and hand allowances.
+    if (passengers.length===1 && /Excess bag paid/i.test(allowance)) {
+        const rows=allowance.split(/\b[A-Z]{3}\s*[➜→]\s*[A-Z]{3}\b/).slice(1);
+        if(rows.length===segments.length) rows.forEach((row,i)=>{
+            const weights=row.match(/\b(?:\d{1,2}\s*Pc\s*\/\s*)?\d{1,3}\s*Kg\b/gi)||[];
+            const hand=/Hand baggage allowance/i.test(allowance);
+            if(hand && weights.length===2 && !/pc/i.test(weights[1])) weights.splice(1,0,null);
+            if(weights.length!==(hand?3:2)) return;
+            segments[i].bags=weights[0];
+            if(hand) segments[i].hand=weights[2];
+        });
+        return {pnr,passengers,segments};
+    }
     const pieces = allowance.match(/\b\d{1,2}\s*Pc\s*\/\s*\d{1,3}\s*Kg\b/gi) || [];
     const weights = allowance.replace(/\b\d{1,2}\s*Pc\s*\/\s*\d{1,3}\s*Kg\b/gi,' ')
         .match(/\b\d{1,3}\s*Kg\b/gi) || [];
@@ -43,6 +56,46 @@ export function parseTicket(raw) {
 }
 
 // Passengers on the same booking may still have different routes or allowances.
+// Some PDF editors append corrected dates and times after the receipt.
+// Recover the two schedule cells by position, never by guessing missing dates.
+export function parsePdfPage(items) {
+    const words=items.filter(item=>item.str?.trim());
+    const trip=parseTicket(words.map(item=>item.str).join(' '));
+    const entries=words.filter(i=>i.transform);
+    const x=i=>i.transform[4], y=i=>i.transform[5];
+    const flights=entries.filter(i=>/^(?:3T|J4|SD)\s?\d{1,4}$/i.test(i.str.trim()));
+    if(!flights.length || flights.length!==trip.segments.length) return trip;
+    const headers=entries.filter(i=>y(i)>y(flights[0]));
+    const dep=headers.find(i=>i.str.trim()==='Departure');
+    const arr=headers.find(i=>i.str.trim()==='Arrival');
+    const terminal=headers.find(i=>/terminal/i.test(i.str) && arr && x(i)>x(arr));
+    if(!dep || !arr || !terminal || x(arr)<=x(dep)) return trip;
+    const split=(x(dep)+dep.width/2+x(arr)+arr.width/2)/2;
+    const edge=x(terminal)-6;
+    const scale=(x(arr)-x(dep))/42;
+    for (const [index,leg] of trip.segments.entries()) {
+        const flight=flights[index];
+        if(flight.str.replace(/\s/g,'')!==leg.flight) continue;
+        const row=entries.filter(i=>Math.abs(y(i)-y(flight))<=12*scale);
+        for(const [field,low,high] of [['dep',x(dep)-6,split],['arr',split,edge]]){
+            const cell=row.filter(i=>x(i)>=low && x(i)<high)
+                .sort((a,b)=>Math.abs(y(a)-y(b))<2 ? x(a)-x(b) : y(b)-y(a))
+                .map(i=>i.str).join(' ').replace(/[-\u00ad‐‑–/\s]+/g,' ').trim();
+            const stamp=cell.match(/^(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{2}|\d{4}) ([01]?\d|2[0-3]):([0-5]\d)$/i);
+            if(stamp) leg[field]=cell;
+            else if((cell.match(/\d{1,2}:\d{2}/g)||[]).length>1) leg[field]='';
+        }
+        const labels=headers.filter(i=>/terminal/i.test(i.str));
+        const divider=labels.length===2 ? (x(labels[0])+labels[0].width+x(labels[1]))/2 : x(terminal)+terminal.width/2;
+        const cabin=headers.find(i=>i.str.trim()==='Cabin');
+        const values=row.filter(i=>x(i)>=edge && cabin && x(i)<x(cabin)-5 && /^[0-9A-Z]$/.test(i.str.trim()));
+        if(values.length===1){
+            leg[x(values[0])<divider?'originTerminal':'destinationTerminal']=values[0].str.trim();
+        }
+    }
+    return trip;
+}
+
 export function combineTickets(tickets) {
     const first = tickets[0];
     const passengers = new Map();
@@ -86,7 +139,7 @@ export async function readPdf(pdf, bytes, scan) {
             const page = await doc.getPage(i);
             const {items} = await page.getTextContent();
             const text = items.map(item => item.str).join(' ');
-            if (text.trim().length > 50) pages.push(parseTicket(text));
+            if (text.trim().length > 50) pages.push(parsePdfPage(items));
             else {
                 if (i===doc.numPages && pages.some(p=>p.segments.some(s=>s.flight.startsWith('3T')))
                     && await isTarcoConditions(page,pdf)) {

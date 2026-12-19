@@ -18,6 +18,54 @@ class ItineraryController extends Controller
         return $query;
     }
 
+    public function departures(Request $request)
+    {
+        $board = new \App\Support\DepartureBoard(new \DateTimeImmutable());
+        $records = $this->visible($request)->join('users as u', 'u.id', '=', 's.user_id')
+            ->select('s.id', 's.user_id', 's.details', 'u.username');
+        $records->chunkById(100, function ($batch) use ($board) {
+            $checked = [];
+            foreach (DB::table('departure_checks')->whereIn('itinerary_id', $batch->pluck('id'))->get() as $row) {
+                $checked[$row->itinerary_id.'-'.$row->segment.'-'.$row->passenger] = true;
+            }
+            foreach ($batch as $record) {
+                try {
+                    $trip = json_decode(Crypt::decryptString($record->details), true, 16, JSON_THROW_ON_ERROR);
+                    $board->add($record, $trip, $checked);
+                } catch (\Illuminate\Contracts\Encryption\DecryptException | \JsonException $exception) {
+                    $board->unreadable++;
+                }
+            }
+        }, 's.id', 'id');
+
+        return response()->view('departures', [
+            'pageTitle' => app()->getLocale() === 'ar' ? 'المغادرات' : 'Departures',
+            'rows' => $board->rows(), 'unreadable' => $board->unreadable,
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
+    public function followUp(Request $request, int $id)
+    {
+        $record = $this->visible($request)->where('s.id', $id)->first();
+        abort_unless($record, 404);
+        $data = $request->validate([
+            'segment'=>'required|integer|min:0|max:49', 'passenger'=>'required|integer|min:0|max:99',
+            'checked'=>'required|boolean',
+        ]);
+        $trip = json_decode(Crypt::decryptString($record->details), true, 16, JSON_THROW_ON_ERROR);
+        abort_unless(isset($trip['segments'][$data['segment']], $trip['passengers'][$data['passenger']]), 404);
+        $key = ['itinerary_id'=>$id, 'segment'=>$data['segment'], 'passenger'=>$data['passenger']];
+        $checks = DB::table('departure_checks');
+        if ($data['checked']) {
+            $checks->upsert([$key + ['checked_by'=>$request->user()->id, 'checked_at'=>now()]],
+                array_keys($key), ['checked_by', 'checked_at']);
+        } else {
+            $checks->where($key)->delete();
+        }
+
+        return response()->noContent();
+    }
+
     public function history(Request $request)
     {
         $request->validate(['search' => 'nullable|string|max:100', 'page' => 'nullable|integer|min:1|max:100000']);
