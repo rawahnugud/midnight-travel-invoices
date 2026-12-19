@@ -12,6 +12,7 @@
 #trip-tool .btn{margin:5px 0}
 .trip-fields,.trip-details{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px}
 #trip-paper {
+    -webkit-print-color-adjust:exact;print-color-adjust:exact;
     --brand:var(--mt-accent,#86164b);
     width:100%; max-width:800px; margin:16px auto; overflow-wrap:anywhere;
     font:14px/1.45 Arial,sans-serif; font-variant-numeric:tabular-nums;
@@ -23,25 +24,25 @@
     border-bottom:2px solid var(--brand); padding-bottom:15px;
     margin-bottom:16px; text-align:end; break-after:avoid;
 }
-#trip-paper img {max-width:39%; max-height:60px; object-fit:contain}
-#trip-paper h2 {font-size:21px; margin:0 0 3px}
+#trip-paper img {max-width:39%; max-height:64px; object-fit:contain}
+#trip-paper h2 {font-size:22px; margin:0 0 5px}
 #trip-paper header span, #trip-paper .trip-meta {font-size:13px;color:#46556a}
-#trip-code {font-size:16px;font-weight:700;letter-spacing:1px;margin-inline-start:5px}
+#trip-code {display:inline-block; background:#f9edf3; color:var(--brand); padding:2px 9px; border-radius:5px; font-size:15px;font-weight:700;letter-spacing:1.5px;margin-inline-start:6px}
 #trip-paper .traveller {padding:3px 0; gap:10px; break-inside:avoid}
-#trip-paper .traveller bdi {letter-spacing:.5px}
+#trip-paper .traveller bdi {letter-spacing:1px;font-weight:600}
 #trip-paper small {display:block; font-size:12px; color:#536277; font-weight:400}
 #trip-paper .trip-labels {padding:0;break-after:avoid}
 #trip-paper section {
-    break-inside:avoid; border:1px solid #d5dce5;
+    break-inside:avoid; border:1px solid #dfd6dd; overflow:hidden;
     border-radius:11px; margin:16px 0; padding:0 17px;
 }
 #trip-paper h3 {
-    margin:0; font-size:15px; color:var(--brand); padding:10px 0;
+    margin:0 -17px; font-size:15px; color:var(--brand); padding:10px 17px; background:#faf2f6;
     border-bottom:1px solid #dfe4ea; gap:10px; font-weight:700;
 }
 #trip-paper .trip-flight {letter-spacing:.6px}
 #trip-paper .trip-route {
-    display:grid; grid-template-columns:minmax(0,1fr) 19% minmax(0,1fr);
+    display:grid; grid-template-columns:minmax(0,1fr) 30% minmax(0,1fr);
     padding:14px 0; gap:10px;
 }
 #trip-paper .trip-stop:last-child {text-align:end}
@@ -50,16 +51,35 @@
 [dir=rtl] #trip-paper .trip-time bdi {margin:0 0 0 10px}
 #trip-paper .trip-city {font-weight:bold;display:inline-block;max-width:100%}
 #trip-paper .trip-meta {margin-top:3px}
-#trip-paper .trip-connector {align-self:start; margin-top:24px; color:var(--brand)}
+#trip-paper .trip-connector {align-self:start; margin-top:26px; color:var(--brand)}
 #trip-paper .trip-connector::before,#trip-paper .trip-connector::after {
     content:""; flex:1; border-top:1px dashed #ad8296;
 }
-#trip-paper svg {margin:0 6px}
+#trip-paper svg {margin:0 10px}
 [dir=rtl] #trip-paper svg {transform:scaleX(-1)}
 #trip-paper .trip-details {
     grid-template-columns:repeat(auto-fit,minmax(125px,1fr));
-    border-top:1px solid #dfe4ea; padding:11px 0; font-weight:600;
+    border-top:1px dashed #c8bac3; padding:14px 0; font-weight:600;
 }
+#trip-paper:not(.trip-compact) .trip-time bdi {font-size:31px; letter-spacing:1px}
+#trip-paper:not(.trip-compact) .trip-time strong {font-size:22px}
+#trip-paper .trip-labels small, #trip-paper .trip-stop small {font-size:11px; font-weight:bold}
+html[lang=en] #trip-paper .trip-labels small,html[lang=en] #trip-paper .trip-stop small {text-transform:uppercase;letter-spacing:1.2px}
+#trip-paper .trip-connector {position:relative}
+#trip-paper .trip-connector svg {width:28px;height:28px}
+#trip-paper .trip-stop:first-child {position:relative}
+#trip-paper .trip-stop:first-child::after,#trip-paper .trip-stop:last-child::before {
+    content:"";position:absolute;top:36px;width:6px;height:6px;border:2px solid var(--brand);border-radius:50%;background:white
+}
+#trip-paper .trip-stop:last-child {position:relative}
+#trip-paper .trip-stop:first-child::after {right:-13px}
+#trip-paper .trip-stop:last-child::before {left:-13px}
+[dir=rtl] #trip-paper .trip-stop:first-child::after {right:auto;left:-13px}
+[dir=rtl] #trip-paper .trip-stop:last-child::before {left:auto;right:-13px}
+#trip-paper.trip-compact .trip-stop::after,#trip-paper.trip-compact .trip-stop::before {display:none}
+#trip-paper .trip-details>div {padding-inline-start:29px;position:relative}
+#trip-paper .trip-details>div::before {position:absolute;left:0;top:6px}
+[dir=rtl] #trip-paper .trip-details>div::before {right:0;left:auto}
 #trip-paper .trip-details:empty {display:none}
 #trip-paper .trip-details small {margin-bottom:2px}
 #trip-paper footer {font-size:12px; break-inside:avoid; text-align:center}
@@ -69,6 +89,9 @@
     #trip-paper header {flex-wrap:wrap;gap:10px}
     #trip-paper h2 {font-size:17px}
     #trip-paper .trip-route {grid-template-columns:1fr 24px 1fr; gap:5px}
+    #trip-paper .trip-stop::after,#trip-paper .trip-stop::before,#trip-paper .trip-details>div::before {display:none}
+    #trip-paper .trip-details>div {padding:0}
+    #trip-paper .trip-connector svg {margin:0;width:24px}
     #trip-paper .trip-time {font-size:19px}
     #trip-tool #trip-paper .trip-time bdi {display:block;margin:0}
     #trip-paper svg {margin:0}
@@ -86,9 +109,10 @@
     }
     #trip-paper {font-size:10pt}
     #trip-paper section {margin:12px 0}
-    #trip-paper .trip-route {padding:11px 0}
+    #trip-paper .trip-route {padding:18px 0}
     #trip-paper.trip-compact section {margin:8px 0}
-    #trip-paper.trip-compact h3, #trip-paper.trip-compact .trip-details {padding:5px 0}
+    #trip-paper.trip-compact h3 {padding:5px 17px}
+    #trip-paper.trip-compact .trip-details {padding:5px 0}
     #trip-paper.trip-compact .trip-route {padding:6px 0}
     #trip-paper.trip-compact .trip-time {font-size:19px;margin:0}
     #trip-paper.trip-compact .trip-meta {margin:0}
@@ -96,3 +120,11 @@
     #trip-paper.trip-compact .trip-connector {margin-top:4px}
     #trip-paper section:last-child {break-after:avoid}
 }
+
+#trip-paper .trip-report::before {content:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='21' height='21' fill='none' stroke='%2386164b' stroke-width='1.65' stroke-linejoin='round' stroke-linecap='round' viewBox='0 0 24 24'%3E%3Cpath d='M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 6v6l4 2'/%3E%3C/svg%3E")}
+
+#trip-paper .trip-cabin::before {content:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='21' height='21' fill='none' stroke='%2386164b' stroke-width='1.65' stroke-linejoin='round' stroke-linecap='round' viewBox='0 0 24 24'%3E%3Cpath d='M4 3l3 13h12l2 4M9 16v4M9 4l2 8h7M14 5a2 2 0 1 1-4 0 2 2 0 1 1 4 0'/%3E%3C/svg%3E")}
+
+#trip-paper .trip-bags::before {content:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='21' height='21' fill='none' stroke='%2386164b' stroke-width='1.65' stroke-linejoin='round' stroke-linecap='round' viewBox='0 0 24 24'%3E%3Cpath d='M5 7h14v13H5zM9 7V3h6v4M9 10v7m6-7v7M8 20v2m8-2v2'/%3E%3C/svg%3E")}
+
+#trip-paper .trip-hand::before {content:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='21' height='21' fill='none' stroke='%2386164b' stroke-width='1.65' stroke-linejoin='round' stroke-linecap='round' viewBox='0 0 24 24'%3E%3Cpath d='M4 9h16l1 11H3zM8 12V7a4 4 0 0 1 8 0v5'/%3E%3C/svg%3E")}
