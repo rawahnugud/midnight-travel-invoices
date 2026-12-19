@@ -277,9 +277,12 @@ historyPanel.ontoggle=()=>{
 el('trip-search').onsubmit=event=>{event.preventDefault();listHistory();};
 el('history-more').onclick=()=>listHistory(true);
 
-el('print-trip').onclick=async()=>{
+el('print-trip').onclick=()=>outputTrip(false);
+el('download-trip').onclick=()=>outputTrip(true);
+
+async function outputTrip(download) {
     const status=el('save-status');
-    el('back-trip').disabled=el('print-trip').disabled=true;
+    el('back-trip').disabled=el('download-trip').disabled=el('print-trip').disabled=true;
     status.textContent=tr('Saving…','جارٍ الحفظ…');
     let saved=false;
     try {
@@ -291,8 +294,21 @@ el('print-trip').onclick=async()=>{
         status.textContent=tr('Saved to itinerary history.','تم الحفظ في سجل برامج السفر.');
     } catch {
         status.textContent=tr('History save failed. Your preview is still here.','تعذّر الحفظ في السجل. المعاينة ما زالت متاحة.');
-    } finally {
-        el('back-trip').disabled=el('print-trip').disabled=false;
     }
-    if (saved || confirm(tr('Could not confirm saving. Print anyway?','تعذّر تأكيد الحفظ. هل تريد الطباعة على أي حال؟'))) window.print();
-};
+    try {
+        if (!saved && !confirm(tr('Could not confirm saving to history. Continue anyway?','تعذّر تأكيد الحفظ في السجل. هل تريد المتابعة؟'))) return;
+        if (!download) return window.print();
+        const blob=await window.itineraryPdf(paper);
+        const link=document.createElement('a');
+        link.download=document.title+'.pdf';
+        link.href=URL.createObjectURL(blob);
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+    } catch {
+        status.textContent=tr('Could not export. Please try again or use browser print.','تعذّر التصدير. حاول مجدداً أو استخدم الطباعة من المتصفح.');
+    } finally {
+        el('back-trip').disabled=el('download-trip').disabled=el('print-trip').disabled=false;
+    }
+}

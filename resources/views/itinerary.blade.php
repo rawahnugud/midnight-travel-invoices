@@ -2,7 +2,7 @@
 @section('title', $pageTitle)
 @section('content')
 @php($ar = app()->getLocale() === 'ar')
-<link rel="stylesheet" href="{{ asset('css/itinerary.css').'?v=5' }}">
+<link rel="stylesheet" href="{{ asset('css/itinerary.css').'?v=6' }}">
 <div id="trip-tool">
   <section class="trip-panel">
     <h2>{{ $ar ? 'تحويل التذكرة إلى برنامج سفر' : 'Create a travel itinerary' }}</h2>
@@ -41,9 +41,10 @@
     <button type="button" class="btn" id="reset-trip">{{ $ar ? 'مسح البيانات' : 'Clear details' }}</button>
   </form>
   <div id="trip-actions" hidden>
-    <p id="save-status" role="status">{{ $ar ? 'عند طلب الطباعة تُحفظ بيانات المسافرين والرحلات في السجل حتى إذا ألغيت الطباعة.' : 'Requesting a print saves the reviewed itinerary to history, even if you cancel the print dialog.' }}</p>
+    <p id="save-status" role="status">{{ $ar ? 'على الهاتف، نزّل ملف PDF ثم اطبعه من تطبيق الملفات. يُحفظ البرنامج في السجل عند طلب التنزيل أو الطباعة.' : 'On a phone, download the PDF and print it from Files. Both actions save the itinerary to history, even if you cancel printing.' }}</p>
     <button type="button" class="btn" id="back-trip">{{ $ar ? 'تعديل' : 'Edit' }}</button>
-    <button type="button" class="btn btn-primary" id="print-trip">{{ $ar ? 'طباعة / حفظ PDF' : 'Print / Save PDF' }}</button>
+    <button type="button" class="btn btn-primary" id="download-trip">{{ $ar ? 'تنزيل PDF' : 'Download PDF' }}</button>
+    <button type="button" class="btn" id="print-trip">{{ $ar ? 'طباعة من المتصفح' : 'Browser print' }}</button>
   </div>
   <article id="trip-paper" hidden>
     <header>
@@ -69,5 +70,7 @@
     </footer>
   </article>
 </div>
-<script type="module" src="{{ asset('js/itinerary.js').'?v=5' }}"></script>
+<script src="{{ asset('js/a4-pdf.js') }}?v=1"></script>
+<script src="{{ asset('js/itinerary-pdf.js') }}?v=1"></script>
+<script type="module" src="{{ asset('js/itinerary.js').'?v=6' }}"></script>
 @endsection

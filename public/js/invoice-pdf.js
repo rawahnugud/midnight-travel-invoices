@@ -11,49 +11,6 @@
   const width = 595, height = 842, scale = 3;
   const margin = 35, bottom = height - margin, usable = width - 2 * margin;
 
-  // A4 pages with one JPEG stream each and a clickable verification area on the QR page.
-  function pdf(pages, link) {
-    const chunks = [], offsets = [0];
-    let offset = 0;
-    function write(data) {
-      const bytes = typeof data === 'string' ? new TextEncoder().encode(data) : data;
-      chunks.push(bytes);
-      offset += bytes.length;
-    }
-    function object(id, value) {
-      offsets[id] = offset;
-      write(id + ' 0 obj\n' + value + '\nendobj\n');
-    }
-    write('%PDF-1.4\n');
-    object(1, '<< /Type /Catalog /Pages 2 0 R >>');
-    const kids = pages.map((_, i) => (3 + i * 3) + ' 0 R').join(' ');
-    object(2, '<< /Type /Pages /Kids [' + kids + '] /Count ' + pages.length + ' >>');
-    const url = new URL(verify.href);
-    if (!['https:', 'http:'].includes(url.protocol)) throw Error('Invalid verification URL');
-    const uri = url.href.replace(/[\\()]/g, '\\$&');
-    pages.forEach((image, i) => {
-      const id = 3 + i * 3;
-      const annotation = i === link.page
-        ? '/Annots [<< /Type /Annot /Subtype /Link /Border [0 0 0] /Rect [' + link.rect.join(' ') +
-          '] /A << /S /URI /URI (' + uri + ') >> >>]' : '';
-      object(id, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + width + ' ' + height +
-        '] /Resources << /XObject << /Im ' + (id + 2) + ' 0 R >> >> /Contents ' + (id + 1) + ' 0 R ' + annotation + ' >>');
-      const draw = 'q ' + width + ' 0 0 ' + height + ' 0 0 cm /Im Do Q\n';
-      object(id + 1, '<< /Length ' + draw.length + ' >>\nstream\n' + draw + 'endstream');
-      offsets[id + 2] = offset;
-      write((id + 2) + ' 0 obj\n<< /Type /XObject /Subtype /Image /Width ' + width * scale +
-        ' /Height ' + height * scale + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' +
-        image.length + ' >>\nstream\n');
-      write(image);
-      write('\nendstream\nendobj\n');
-    });
-    const start = offset;
-    write('xref\n0 ' + offsets.length + '\n0000000000 65535 f \n');
-    offsets.slice(1).forEach(n => write(String(n).padStart(10, '0') + ' 00000 n \n'));
-    write('trailer\n<< /Size ' + offsets.length + ' /Root 1 0 R >>\nstartxref\n' + start + '\n%%EOF');
-    return new Blob(chunks, {type: 'application/pdf'});
-  }
-
   function render() {
     const rtl = document.documentElement.dir === 'rtl';
     const accent = getComputedStyle(find('.invoice-print-title')).color;
@@ -245,7 +202,7 @@
     });
     save();
     canvas.width = canvas.height = 0;
-    return pdf(pages, link);
+    return window.midnightA4Pdf(pages, {...link, href: verify.href});
   }
 
   button.hidden = false;

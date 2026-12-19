@@ -100,7 +100,12 @@ html[lang=en] #trip-paper .trip-labels small,html[lang=en] #trip-paper .trip-sto
     #trip-paper .trip-labels {display:none}
 }
 @media print {
-    @page {size:A4;margin:13mm 14mm}
+    @page {size:A4;margin:0}
+    html,body.app {height:auto!important;min-height:0!important;overflow:visible!important}
+    #trip-paper {box-sizing:border-box;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+    body.app #trip-paper {padding:12mm 14mm!important}
+    #trip-paper a {color:inherit!important;text-decoration:none!important}
+    #trip-paper a::after {content:none!important}
     body.app {display:block!important; background:white!important; margin:0!important; padding:0!important}
     body.app>:not(.main),body.app .main>:not(.content),#trip-tool>:not(#trip-paper) {display:none!important}
     body.app .main,body.app .content,#trip-tool,#trip-paper {
