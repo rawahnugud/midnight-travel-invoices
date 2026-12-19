@@ -81,9 +81,42 @@ function scheduleField(body,key,value,initialDate) {
     // Preserve untouched stamps byte-for-byte for the history fingerprint.
     time.readStamp=()=>original && original.date===date.value && original.time===time.value
         ? value : stamp(date.value,time.value);
-    return {date,time};
+    return {date,time,pair};
 }
-function row(id, values = {}, initialDate='') {
+// Use airport-local wall time, independent of the staff device's time zone.
+function linkReporting(dep,report,enabled) {
+    const label=add(report.pair,'label','','trip-auto');
+    const toggle=add(label,'input');
+    toggle.type='checkbox';
+    toggle.checked=enabled;
+    add(label,'span',tr('Auto · 3 hours before departure','تلقائي · قبل الإقلاع بثلاث ساعات'));
+    const update=()=>{
+        if(!toggle.checked) return;
+        let date='',time='';
+        if(dep.date.value && dep.time.value){
+            const local=new Date(dep.date.value+'T'+dep.time.value+':00Z');
+            local.setUTCHours(local.getUTCHours()-3);
+            const iso=local.toISOString();
+            // Same-day times use the short format on the itinerary.
+            if(iso.slice(0,10)!==dep.date.value) date=iso.slice(0,10);
+            time=iso.slice(11,16);
+        }
+        report.date.value=date;
+        report.time.value=time;
+        report.time.required=!!date;
+    };
+    const syncArrival=dep.date.oninput;
+    dep.date.oninput=()=>{syncArrival?.();update();};
+    dep.time.oninput=update;
+    report.date.oninput=()=>{
+        toggle.checked=false;
+        report.time.required=!!report.date.value;
+    };
+    report.time.oninput=()=>{toggle.checked=false;};
+    toggle.onchange=update;
+    update();
+}
+function row(id, values = {}, initialDate='', saved=false) {
     const group = el(id);
     const person = id === 'people';
     const line = add(group,'fieldset');
@@ -141,6 +174,9 @@ function row(id, values = {}, initialDate='') {
                 if(linked || !schedule.arr.date.value) schedule.arr.date.value=schedule.dep.date.value;
             };
         }
+        if(schedule.dep && schedule.report) {
+            linkReporting(schedule.dep,schedule.report,!saved && !values.report);
+        }
     }
     const remove = add(line,'button',tr('Remove','حذف'),'btn');
     remove.type='button';
@@ -161,7 +197,7 @@ function fill({pnr='',passengers=[],segments=[]}={},id=null) {
     el('people').replaceChildren();
     el('legs').replaceChildren();
     for (const person of passengers.length ? passengers : [{}]) row('people',person);
-    for (const leg of segments.length ? segments : [{}]) row('legs',leg);
+    for (const leg of segments.length ? segments : [{}]) row('legs',leg,'',id!==null);
     editor.hidden=false;
     el('manual').hidden=true;
 }

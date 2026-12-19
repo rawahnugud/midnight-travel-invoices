@@ -185,3 +185,7 @@ html[lang=en] #trip-paper .trip-labels small,html[lang=en] #trip-paper .trip-sto
 @media(max-width:390px){
     #trip-edit .trip-pair {grid-template-columns:1fr}
 }
+#trip-edit .trip-pair:has(.trip-auto) {align-self:start}
+#trip-edit .trip-fields .field-originTerminal,#trip-edit .trip-fields .field-destinationTerminal {align-self:start}
+#trip-edit .trip-pair .trip-auto {grid-column:1/-1;display:flex;align-items:center;gap:7px;color:var(--mt-accent,#861344);font-size:13px;cursor:pointer}
+#trip-edit .trip-auto input[type=checkbox] {min-height:0;margin:0;accent-color:var(--mt-accent,#861344)}
