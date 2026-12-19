@@ -2,7 +2,7 @@
 @section('title', $pageTitle)
 @section('content')
 @php($ar = app()->getLocale() === 'ar')
-<link rel="stylesheet" href="{{ asset('css/itinerary.css').'?v=6' }}">
+<link rel="stylesheet" href="{{ asset('css/itinerary.css').'?v=7' }}">
 <div id="trip-tool">
   <section class="trip-panel">
     <h2>{{ $ar ? 'تحويل التذكرة إلى برنامج سفر' : 'Create a travel itinerary' }}</h2>
@@ -58,8 +58,10 @@
       </div>
     </header>
     <template id="trip-plane">
-      <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
-        <path d="M22 10.5c1.9.5 1.9 2.5 0 3H15L9 22H7l3-8.5H4L2 16H1l1-4-1-4h1l2 2.5h6L7 2h2l6 8.5z"/>
+      <svg viewBox="0 0 200 58" width="200" height="58" aria-hidden="true">
+        <path fill="currentColor" d="M117 18q-1-3-6-3h-8L94 3h-4l5 12-9 1-4-5h-2l2 7-2 7h2l4-5 9 1-5 12h4l9-12h8q5 0 6-3"/>
+        <path d="M7 47 Q100 -12 193 47" fill="none" stroke="#be985a" stroke-width="2" stroke-dasharray="4 5"/>
+        <g fill="white" stroke="currentColor" stroke-width="2"><circle cx="7" cy="47" r="4"/><circle cx="193" cy="47" r="4"/></g>
       </svg>
     </template>
     <div id="trip-output"></div>
@@ -71,6 +73,6 @@
   </article>
 </div>
 <script src="{{ asset('js/a4-pdf.js') }}?v=1"></script>
-<script src="{{ asset('js/itinerary-pdf.js') }}?v=1"></script>
-<script type="module" src="{{ asset('js/itinerary.js').'?v=6' }}"></script>
+<script src="{{ asset('js/itinerary-pdf.js') }}?v=2"></script>
+<script type="module" src="{{ asset('js/itinerary.js').'?v=7' }}"></script>
 @endsection
