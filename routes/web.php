@@ -9,6 +9,7 @@ use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\TeamReportController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\ItineraryController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/v/{id}', \App\Http\Controllers\VerifyInvoiceController::class)
@@ -37,6 +38,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/itineraries', fn () => view('itinerary', [
             'pageTitle' => app()->getLocale() === 'ar' ? 'برامج السفر' : 'Itineraries',
         ]))->name('itineraries.index');
+        Route::post('/itineraries', [ItineraryController::class, 'store'])->name('itineraries.store');
+        Route::post('/itineraries/history', [ItineraryController::class, 'history'])->name('itineraries.history');
+        Route::get('/itineraries/{id}', [ItineraryController::class, 'show'])->whereNumber('id')->name('itineraries.show');
         Route::get('/invoice-checks', \App\Http\Controllers\InvoiceCheckController::class)->name('invoices.checks');
         Route::post('/invoices/{invoice}/payments', [PaymentController::class, 'store'])
             ->name('invoices.payments.store');
