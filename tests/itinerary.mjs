@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {parseTicket, readPdf} from '../public/js/trip-reader.js';
+import {parseTicket, readPdf, combineTickets} from '../public/js/trip-reader.js';
 
 const first = 'J4321 17:30 Port Sudan (PZU) Khartoum (KRT) 17-Dec-26 20:30 17-Dec-26 21:45 1 1 Economy class OK';
 const second = 'J4320 04:00 Khartoum (KRT) Port Sudan (PZU) 24 Dec 26 07:00 24 Dec 26 08:15 1 1 Economy class OK';
@@ -22,4 +22,17 @@ const pdf={getDocument:()=>({destroy:async()=>{},promise:Promise.resolve({numPag
     getTextContent:async()=>({items:[{str:i===1?header:header.replace('ABC123','D45678')}]}),cleanup(){}
 })})})};
 await assert.rejects(readPdf(pdf,new Uint8Array()),/multiple bookings/);
+
+const tarco = header+' Travel Itinerary 3T202 05:00 Port Sudan (PZU) Jeddah, King Abdulaziz Intl (JED) 10 Jan 27 08:00 10 Jan\n27 10:00 1 H Economy class OK Fare Details Hand baggage allowance 2Pc/23Kg 7kg SDG 99999 Fare Rules';
+const a = parseTicket(tarco);
+const b = parseTicket(tarco.replace('TEST PERSON','SECOND PERSON').replace('0001234567890','0001234567891'));
+assert.deepEqual(a.segments[0],{flight:'3T202',airline:'Tarco Aviation',report:'05:00',from:'Port Sudan (PZU)',to:'Jeddah, King Abdulaziz Intl (JED)',dep:'10 Jan 27 08:00',arr:'10 Jan 27 10:00',originTerminal:'1',destinationTerminal:'H',cabin:'Economy class',bags:'2Pc/23Kg',hand:'7kg'});
+assert.equal(combineTickets([a,b,a]).passengers.length,2);
+assert.equal(combineTickets([a,b]).segments.length,1);
+for (const changed of [tarco.replace('ABC123','ZXY123'),tarco.replace('7kg','5kg'),tarco.replace('08:00','08:30')])
+    assert.throws(()=>combineTickets([a,parseTicket(changed)]),/different itineraries/);
+const overnight = parseTicket(header+' '+first.replace('17-Dec-26 21:45','18-Dec-26 01:00')+' Fare Details 46 Kg Fare Rules 30 Kg');
+assert.equal(overnight.segments[0].bags,'46 Kg');
+assert.equal(overnight.segments[0].arr,'18-Dec-26 01:00');
+assert.equal(parseTicket(header+' '+first.replace('J4321','SD 123')).segments[0].airline,'Sudan Airways');
 console.log('Itinerary checks passed');

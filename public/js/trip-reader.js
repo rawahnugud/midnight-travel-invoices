@@ -1,3 +1,5 @@
+const airlines = {J4:'Badr Airlines', '3T':'Tarco Aviation', SD:'Sudan Airways'};
+
 // Only these structured values cross from the ticket into the editor.
 export function parseTicket(raw) {
     const text = raw.replace(/[\u00ad‐‑–]/g, '-').replace(/\s+/g, ' ').trim();
@@ -7,11 +9,12 @@ export function parseTicket(raw) {
         .map(m => ({name:m[1], ticket:m[2]}));
     const segments = [];
     const schedule = text.split(/Fare Details|Payment Receipt/i)[0];
-    const rows = schedule.split(/(?=\b[A-Z\d]{2}\s?\d{1,4}\s+\d{2}:\d{2}\b)/);
+    const rows = schedule.split(/(?=\b(?:[A-Z][A-Z0-9]|[0-9][A-Z])\s?\d{1,4}\s+\d{2}:\d{2}\b)/);
     for (const row of rows) {
-        const m = row.match(/^([A-Z\d]{2}\s?\d{1,4})\s+(\d{2}:\d{2})\s+([A-Za-z .'-]{1,45}\([A-Z]{3}\))\s+([A-Za-z .'-]{1,45}\([A-Z]{3}\))/);
+        const m = row.match(/^((?:[A-Z][A-Z0-9]|[0-9][A-Z])\s?\d{1,4})\s+(\d{2}:\d{2})\s+([A-Za-z ,.'-]{1,75}\([A-Z]{3}\))\s+([A-Za-z ,.'-]{1,75}\([A-Z]{3}\))/);
         if (!m) continue;
-        const [,flight,report,from,to] = m;
+        const [,number,report,from,to] = m;
+        const flight = number.replace(' ','');
         const rest = row.slice(m[0].length);
         const dates = [...rest.matchAll(/\b\d{1,2}[- /](?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[- /](?:\d{4}|\d{2})\b/gi)];
         const times = rest.match(/\b(?:[01]\d|2[0-3]):[0-5]\d\b/g) || [];
@@ -20,16 +23,61 @@ export function parseTicket(raw) {
         const dep = dates[0] && times[0] ? dates[0][0]+' '+times[0] : '';
         const arr = dates[1] && times[1] ? dates[1][0]+' '+times[1] : '';
         segments.push({flight,report,from,to,dep,arr,cabin,originTerminal:terminals?.[1],destinationTerminal:terminals?.[2],
-            airline:flight.startsWith('J4') ? 'Badr Airlines' : ''});
+            airline:airlines[flight.slice(0,2)] || ''});
     }
-    const bags = text.match(/\b\d{1,2}\s*Pc\s*\/\s*\d{1,3}\s*Kg\b/gi) || [];
-    if (bags.length === segments.length && passengers.length === 1)
-        segments.forEach((s,i) => s.bags = bags[i]);
+    const allowance = text.split(/Fare Details/i)[1]?.split(/Fare Rules|Payment Receipt/i)[0] || '';
+    const pieces = allowance.match(/\b\d{1,2}\s*Pc\s*\/\s*\d{1,3}\s*Kg\b/gi) || [];
+    const weights = allowance.replace(/\b\d{1,2}\s*Pc\s*\/\s*\d{1,3}\s*Kg\b/gi,' ')
+        .match(/\b\d{1,3}\s*Kg\b/gi) || [];
+    if (passengers.length === 1 && segments.length) {
+        const hand = /Hand baggage allowance/i.test(allowance);
+        if (pieces.length === segments.length) {
+            segments.forEach((leg,i) => leg.bags = pieces[i]);
+            if (hand && weights.length === segments.length)
+                segments.forEach((leg,i) => leg.hand = weights[i]);
+        } else if (!hand && !pieces.length && weights.length === segments.length) {
+            segments.forEach((leg,i) => leg.bags = weights[i]);
+        }
+    }
     return {pnr,passengers,segments};
 }
 
+// Passengers on the same booking may still have different routes or allowances.
+export function combineTickets(tickets) {
+    const first = tickets[0];
+    const passengers = new Map();
+    for (const t of tickets) {
+        if (!first.pnr || t.pnr !== first.pnr || !t.passengers.length || !t.segments.length
+            || t.segments.some(s=>!s.dep || !s.arr)
+            || JSON.stringify(t.segments) !== JSON.stringify(first.segments))
+            throw Error('different itineraries');
+        for (const p of t.passengers) {
+            const key = p.ticket.replace('-','');
+            if (passengers.has(key) && passengers.get(key).name !== p.name)
+                throw Error('different itineraries');
+            passengers.set(key,p);
+        }
+    }
+    return {...first,passengers:[...passengers.values()]};
+}
+
+// Tarco appends a full-page conditions image. Skip OCR only for that exact artwork.
+async function isTarcoConditions(page, pdf) {
+    if (!globalThis.crypto?.subtle) return false;
+    const ops = await page.getOperatorList();
+    const images = ops.argsArray.filter((_,i)=>ops.fnArray[i] === pdf.OPS.paintImageXObject);
+    if (images.length !== 1 || images[0][1] !== 1000 || images[0][2] !== 1414) return false;
+    const [id] = images[0];
+    const objects = id.startsWith('g_') ? page.commonObjs : page.objs;
+    const img = await new Promise(resolve=>objects.get(id,resolve));
+    if (!img?.data) return false;
+    const digest = await crypto.subtle.digest('SHA-256',img.data);
+    const hex = Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
+    return hex === '61002d84df2ba745623d34bf54bcca5a5eb4a272663eaa1a3995afaa91dcda37';
+}
+
 export async function readPdf(pdf, bytes, scan) {
-    const task = pdf.getDocument({data:bytes, isEvalSupported:false, useSystemFonts:true});
+    const task = pdf.getDocument({data:bytes, isEvalSupported:false, useSystemFonts:true, isOffscreenCanvasSupported:false});
     try {
         const doc = await task.promise;
         if (doc.numPages > 10) throw Error('page limit');
@@ -40,6 +88,11 @@ export async function readPdf(pdf, bytes, scan) {
             const text = items.map(item => item.str).join(' ');
             if (text.trim().length > 50) pages.push(parseTicket(text));
             else {
+                if (i===doc.numPages && pages.some(p=>p.segments.some(s=>s.flight.startsWith('3T')))
+                    && await isTarcoConditions(page,pdf)) {
+                    page.cleanup();
+                    continue;
+                }
                 const base = page.getViewport({scale:1});
                 const viewport = page.getViewport({scale:Math.min(3,2600/Math.max(base.width,base.height))});
                 const canvas = document.createElement('canvas');
@@ -52,6 +105,11 @@ export async function readPdf(pdf, bytes, scan) {
         }
         const codes = [...new Set(pages.map(p=>p.pnr).filter(Boolean))];
         if (codes.length > 1) throw Error('multiple bookings');
+        const tickets = pages.filter(p=>p.passengers.length);
+        if (tickets.length > 1) {
+            if (pages.some(p=>p.segments.length && !p.passengers.length)) throw Error('different itineraries');
+            return combineTickets(tickets);
+        }
         const people = pages.flatMap(p=>p.passengers);
         const passengers = [...new Map(people.map(p=>[p.ticket,p])).values()];
         return {pnr:codes[0], passengers, segments:pages.flatMap(p=>p.segments)};
