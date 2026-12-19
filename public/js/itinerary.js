@@ -83,7 +83,7 @@ function scheduleField(body,key,value,initialDate) {
         ? value : stamp(date.value,time.value);
     return {date,time};
 }
-function row(id, values = {}, initialDate='') {
+function row(id, values = {}, initialDate='', connecting=false) {
     const group = el(id);
     const person = id === 'people';
     const line = add(group,'fieldset');
@@ -95,7 +95,13 @@ function row(id, values = {}, initialDate='') {
     for (const key of keys) {
         const value=values[key]||'';
         if(['dep','arr','report'].includes(key)){
-            schedule[key]=scheduleField(body,key,value,key==='report'?'':initialDate);
+            let target=body;
+            if(key==='report' && connecting && !value){
+                target=add(body,'details','','trip-optional-report');
+                add(target,'summary',tr('Add reporting time (optional)','إضافة وقت الحضور (اختياري)'));
+                line.optionalReport=target;
+            }
+            schedule[key]=scheduleField(target,key,value,key==='report'?'':initialDate);
             if(schedule[key]) continue;
         }
         const needed = required.includes(key);
@@ -147,6 +153,8 @@ function row(id, values = {}, initialDate='') {
     remove.onclick=()=>{
         if (group.children.length === 1) return;
         line.remove();
+        // A former connection may now be the first departure.
+        if(group.firstElementChild.optionalReport) group.firstElementChild.optionalReport.open=true;
         group.firstElementChild.querySelector('button').hidden=group.children.length===1;
         el('reviewed').checked=false;
     };
@@ -161,7 +169,8 @@ function fill({pnr='',passengers=[],segments=[]}={},id=null) {
     el('people').replaceChildren();
     el('legs').replaceChildren();
     for (const person of passengers.length ? passengers : [{}]) row('people',person);
-    for (const leg of segments.length ? segments : [{}]) row('legs',leg);
+    if(!segments.length) row('legs');
+    segments.forEach((leg,i)=>row('legs',leg,'',!!connection(segments[i-1],leg)));
     editor.hidden=false;
     el('manual').hidden=true;
 }
@@ -239,7 +248,7 @@ el('add-person').onclick=()=>row('people');
 el('add-leg').onclick=()=>row('legs').querySelector('input').focus?.();
 el('connect-leg').onclick=()=>{
     const legs=entries('legs'),last=legs[legs.length-1];
-    row('legs',{from:last.to},splitStamp(last.arr)?.date).querySelector('input').focus?.();
+    row('legs',{from:last.to},splitStamp(last.arr)?.date,true).querySelector('input').focus?.();
 };
 el('return-leg').onclick=()=>{
     const legs=entries('legs'),last=legs[legs.length-1];
