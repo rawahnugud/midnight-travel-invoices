@@ -15,6 +15,9 @@ const fields = {
 };
 const required = ['name','airline','flight','from','to','dep','arr'];
 const originalTitle = document.title;
+const historyPanel=el('trip-history');
+const saveHint=el('save-status').textContent;
+let sourceId=null;
 function add(parent,tag,text,style) {
     const node = document.createElement(tag);
     if (text) node.textContent = text;
@@ -52,7 +55,9 @@ function row(id, values = {}) {
     group.firstElementChild.querySelector('button').hidden=group.children.length===1;
     el('reviewed').checked=false;
 }
-function fill({pnr='',passengers=[],segments=[]}={}) {
+function fill({pnr='',passengers=[],segments=[]}={},id=null) {
+    sourceId=id;
+    historyPanel.open=false;
     editor.elements.reference.value=pnr;
     el('people').replaceChildren();
     el('legs').replaceChildren();
@@ -108,7 +113,7 @@ file.onchange=async()=>{
         return;
     }
     if (!editor.hidden && !confirm(tr('Replace this draft?','استبدال المسودة الحالية؟'))) return;
-    file.disabled=el('manual').disabled=true;
+    historyPanel.hidden=file.disabled=el('manual').disabled=true;
     editor.hidden=true;
     status.textContent=tr('Reading ticket on this device…','جارٍ قراءة التذكرة على جهازك…');
     try {
@@ -124,7 +129,7 @@ file.onchange=async()=>{
             ? tr('Booking, flight or baggage details do not match. Open each ticket separately.','بيانات الحجز أو الرحلة أو الأمتعة غير متطابقة. افتح كل تذكرة على حدة.')
             : tr('Could not read this file. Try an unlocked PDF of up to 10 pages, a clearer image or manual entry.','تعذّرت قراءة الملف. جرّب ملف PDF غير محمي حتى ١٠ صفحات أو صورة أوضح أو أدخل البيانات يدوياً.');
         editor.hidden=!el('legs').children.length;
-    } finally {file.disabled=el('manual').disabled=false;}
+    } finally {historyPanel.hidden=file.disabled=el('manual').disabled=false;}
 };
 el('manual').onclick=()=>fill();
 el('add-person').onclick=()=>row('people');
@@ -136,13 +141,15 @@ function entries(id) {
 }
 function preview(show) {
     file.closest('section').hidden=show;
-    editor.hidden=show;
+    editor.hidden=historyPanel.hidden=show;
+    el('save-status').textContent=saveHint;
     paper.hidden=el('trip-actions').hidden=!show;
     document.title=show ? 'Midnight Travel - '+el('trip-code').textContent : originalTitle;
     el('trip-tool').scrollIntoView();
 }
 el('reset-trip').onclick=()=>{
     if (!confirm(tr('Clear this itinerary?','مسح برنامج السفر؟'))) return;
+    sourceId=null;
     editor.reset();
     el('people').replaceChildren();
     el('legs').replaceChildren();
@@ -208,4 +215,84 @@ editor.onsubmit=e=>{
     preview(true);
 };
 el('back-trip').onclick=()=>preview(false);
-el('print-trip').onclick=()=>window.print();
+
+async function request(url, data) {
+    const response=await fetch(url,{
+        method:data ? 'POST' : 'GET', mode:'same-origin', cache:'no-store',
+        headers:{'Accept':'application/json','Content-Type':'application/json',
+            'X-CSRF-TOKEN':el('trip-search').elements._token.value},
+        body:data ? JSON.stringify(data) : undefined,
+        signal:AbortSignal.timeout?.(15000)
+    });
+    if (!response.ok || response.redirected) throw Error('request failed');
+    if (response.status!==204) return response.json();
+}
+
+const historyStatus=el('history-status');
+const results=el('history-results');
+let page=0, search='', generation=0;
+async function listHistory(more=false) {
+    const current=++generation;
+    if (!more) {
+        page=0;
+        search=el('history-query').value.trim();
+        results.replaceChildren();
+    }
+    el('history-more').hidden=true;
+    historyStatus.textContent=tr('Loading…','جارٍ التحميل…');
+    try {
+        const data=await request(historyPanel.dataset.list,{page:page+1,search});
+        if (current!==generation) return;
+        page++;
+        historyStatus.textContent=data.items.length ? '' : tr('No saved itineraries found.','لا توجد برامج سفر محفوظة.');
+        for (const item of data.items) {
+            const line=add(results,'div','','history-line');
+            const info=add(line,'div');
+            add(info,'strong',item.pnr+' · '+item.names).dir='auto';
+            add(info,'small',item.updated_at+' · '+item.username).dir='ltr';
+            const button=add(line,'button',tr('Open','فتح'),'btn');
+            button.type='button';
+            button.onclick=async()=>{
+                if (!editor.hidden && !confirm(tr('Replace this draft?','استبدال المسودة الحالية؟'))) return;
+                button.disabled=true;
+                try {
+                    const draft=await request(historyPanel.dataset.open.replace('RECORD',item.id));
+                    if (current!==generation || !historyPanel.open || historyPanel.hidden) return;
+                    fill(draft,item.id);
+                    el('trip-status').textContent=tr('Saved itinerary. Check the current flight times before reprinting.','برنامج سفر محفوظ. راجع مواعيد الرحلات قبل إعادة الطباعة.');
+                    editor.scrollIntoView();
+                } catch { historyStatus.textContent=tr('Could not open itinerary.','تعذّر فتح برنامج السفر.'); }
+                finally { button.disabled=false; }
+            };
+        }
+        el('history-more').hidden=!data.more;
+    } catch {
+        if (current===generation) historyStatus.textContent=tr('Could not load history. Check your session and try again.','تعذّر تحميل السجل. تحقق من تسجيل الدخول وحاول مجدداً.');
+    }
+}
+historyPanel.ontoggle=()=>{
+    if (historyPanel.open) listHistory();
+    else { generation++; results.replaceChildren(); }
+};
+el('trip-search').onsubmit=event=>{event.preventDefault();listHistory();};
+el('history-more').onclick=()=>listHistory(true);
+
+el('print-trip').onclick=async()=>{
+    const status=el('save-status');
+    el('back-trip').disabled=el('print-trip').disabled=true;
+    status.textContent=tr('Saving…','جارٍ الحفظ…');
+    let saved=false;
+    try {
+        await request(historyPanel.dataset.save,{
+            source_id:sourceId, pnr:el('trip-code').textContent,
+            passengers:entries('people'), segments:entries('legs')
+        });
+        saved=true;
+        status.textContent=tr('Saved to itinerary history.','تم الحفظ في سجل برامج السفر.');
+    } catch {
+        status.textContent=tr('History save failed. Your preview is still here.','تعذّر الحفظ في السجل. المعاينة ما زالت متاحة.');
+    } finally {
+        el('back-trip').disabled=el('print-trip').disabled=false;
+    }
+    if (saved || confirm(tr('Could not confirm saving. Print anyway?','تعذّر تأكيد الحفظ. هل تريد الطباعة على أي حال؟'))) window.print();
+};

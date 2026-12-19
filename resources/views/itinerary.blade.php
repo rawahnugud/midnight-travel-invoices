@@ -2,7 +2,7 @@
 @section('title', $pageTitle)
 @section('content')
 @php($ar = app()->getLocale() === 'ar')
-<link rel="stylesheet" href="{{ asset('css/itinerary.css').'?v=4' }}">
+<link rel="stylesheet" href="{{ asset('css/itinerary.css').'?v=5' }}">
 <div id="trip-tool">
   <section class="trip-panel">
     <h2>{{ $ar ? 'تحويل التذكرة إلى برنامج سفر' : 'Create a travel itinerary' }}</h2>
@@ -12,6 +12,20 @@
     <p role="status" id="trip-status"></p>
     <button type="button" class="btn" id="manual">{{ $ar ? 'إدخال يدوي' : 'Enter manually' }}</button>
   </section>
+  <details id="trip-history" class="trip-panel" data-list="{{ route('itineraries.history') }}"
+      data-open="{{ route('itineraries.show', ['id' => 'RECORD']) }}" data-save="{{ route('itineraries.store') }}">
+    <summary>{{ $ar ? 'سجل برامج السفر' : 'Itinerary history' }}</summary>
+    <form id="trip-search" method="post" action="{{ route('itineraries.history') }}" autocomplete="off">
+      @csrf
+      <input type="search" id="history-query" maxlength="100" dir="auto"
+        aria-label="{{ $ar ? 'اسم المسافر أو مرجع الحجز' : 'Passenger name or booking reference' }}"
+        placeholder="{{ $ar ? 'اسم المسافر أو مرجع الحجز' : 'Passenger name or booking reference' }}">
+      <button class="btn btn-primary" type="submit">{{ $ar ? 'بحث' : 'Search' }}</button>
+    </form>
+    <div role="status" id="history-status"></div>
+    <div id="history-results"></div>
+    <button class="btn" type="button" id="history-more" hidden>{{ $ar ? 'عرض المزيد' : 'Show more' }}</button>
+  </details>
   <form class="trip-panel" id="trip-edit" hidden autocomplete="off">
     <h2>{{ $ar ? 'مراجعة بيانات السفر' : 'Review travel details' }}</h2>
     <p>{{ $ar ? 'طابق الأسماء والتواريخ والأوقات وجميع الرحلات مع الأصل. لن تظهر الأسعار أو بيانات الجواز أو الدفع في النسخة النهائية.' : 'Compare every name, date, time and flight with the original. The itinerary excludes fares, passport details and payment information.' }}</p>
@@ -27,6 +41,7 @@
     <button type="button" class="btn" id="reset-trip">{{ $ar ? 'مسح البيانات' : 'Clear details' }}</button>
   </form>
   <div id="trip-actions" hidden>
+    <p id="save-status" role="status">{{ $ar ? 'عند طلب الطباعة تُحفظ بيانات المسافرين والرحلات في السجل حتى إذا ألغيت الطباعة.' : 'Requesting a print saves the reviewed itinerary to history, even if you cancel the print dialog.' }}</p>
     <button type="button" class="btn" id="back-trip">{{ $ar ? 'تعديل' : 'Edit' }}</button>
     <button type="button" class="btn btn-primary" id="print-trip">{{ $ar ? 'طباعة / حفظ PDF' : 'Print / Save PDF' }}</button>
   </div>
@@ -54,5 +69,5 @@
     </footer>
   </article>
 </div>
-<script type="module" src="{{ asset('js/itinerary.js').'?v=4' }}"></script>
+<script type="module" src="{{ asset('js/itinerary.js').'?v=5' }}"></script>
 @endsection
