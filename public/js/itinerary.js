@@ -197,7 +197,7 @@ editor.onsubmit=e=>{
         const details=add(card,'div','','trip-details');
         for (const key of ['report','cabin','bags','hand']) {
             if (!leg[key]) continue;
-            const detail=add(details,'div');
+            const detail=add(details,'div','','trip-'+key);
             add(detail,'small',fields[key]);
             const value=['bags','hand'].includes(key)
                 ? leg[key].replace(/(\d)\s*pc\s*\/\s*/i,'$1 pc / ').replace(/(\d)\s*kg\b/i,'$1 kg')

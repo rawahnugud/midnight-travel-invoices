@@ -2,7 +2,7 @@
 @section('title', $pageTitle)
 @section('content')
 @php($ar = app()->getLocale() === 'ar')
-<link rel="stylesheet" href="{{ asset('css/itinerary.css').'?v=3' }}">
+<link rel="stylesheet" href="{{ asset('css/itinerary.css').'?v=4' }}">
 <div id="trip-tool">
   <section class="trip-panel">
     <h2>{{ $ar ? 'تحويل التذكرة إلى برنامج سفر' : 'Create a travel itinerary' }}</h2>
@@ -54,5 +54,5 @@
     </footer>
   </article>
 </div>
-<script type="module" src="{{ asset('js/itinerary.js').'?v=3' }}"></script>
+<script type="module" src="{{ asset('js/itinerary.js').'?v=4' }}"></script>
 @endsection
