@@ -29,3 +29,4 @@ Thumbs.db
 
 # Backup folder (old project copy)
 rollback_backup/
+/public/js/ticket-reader-v1/

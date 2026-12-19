@@ -2,6 +2,7 @@
   $paths = [
     'dashboard' => 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
     'invoices' => 'M5 3h14v18l-3-2-4 2-4-2-3 2zM9 8h6M9 12h6M9 16h3',
+    'plane' => 'M21 16v-2l-8-5V4a1.5 1.5 0 0 0-3 0v5l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z',
     'checks' => 'M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0zM16 16l6 6M6.5 10l2.5 2.5 4.5-5',
     'bank' => 'M2 9l10-6 10 6H2zM5 12v6m5-6v6m4-6v6m5-6v6M2 21h20',
     'reports' => 'M3 3v18h18M8 16v-5m5 5V5m5 11V9',
