@@ -2,7 +2,7 @@
 @section('title', $pageTitle)
 @section('content')
 @php($ar = app()->getLocale() === 'ar')
-<link rel="stylesheet" href="{{ asset('css/itinerary.css').'?v=9' }}">
+<link rel="stylesheet" href="{{ asset('css/itinerary.css').'?v=10' }}">
 <div id="trip-tool">
   <section class="trip-panel">
     <h2>{{ $ar ? 'تحويل التذكرة إلى برنامج سفر' : 'Create a travel itinerary' }}</h2>
@@ -34,7 +34,7 @@
     </label>
     <div id="people"></div>
     <button type="button" class="btn" id="add-person">{{ $ar ? '+ مسافر' : '+ Passenger' }}</button>
-    <p class="manual-help">{{ $ar ? 'أدخل التوقيت المحلي لكل مطار. عدّل تاريخ الوصول للرحلات الليلية. يُضاف تاريخ الحضور تلقائياً إذا كان في اليوم السابق.' : 'Use local airport times. Adjust the arrival date for overnight flights. The reporting date appears automatically for previous-day check-in.' }}</p>
+    <p class="manual-help">{{ $ar ? 'أدخل التوقيت المحلي لكل مطار. عدّل تاريخ الوصول للرحلات الليلية. تاريخ الحضور اختياري.' : 'Use local airport times. Adjust the arrival date for overnight flights. The reporting date is optional.' }}</p>
     <div id="legs"></div>
     <button type="button" class="btn" id="connect-leg">{{ $ar ? '+ رحلة مواصلة' : '+ Connection' }}</button>
     <button type="button" class="btn" id="return-leg">{{ $ar ? '+ رحلة عودة' : '+ Return flight' }}</button>
@@ -78,5 +78,5 @@
 </div>
 <script src="{{ asset('js/a4-pdf.js') }}?v=1"></script>
 <script src="{{ asset('js/itinerary-pdf.js') }}?v=2"></script>
-<script type="module" src="{{ asset('js/itinerary.js').'?v=11' }}"></script>
+<script type="module" src="{{ asset('js/itinerary.js').'?v=12' }}"></script>
 @endsection
