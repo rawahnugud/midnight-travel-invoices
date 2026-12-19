@@ -1,0 +1,182 @@
+import {readPdf, scanTicket} from './trip-reader.js';
+
+const el = id => document.getElementById(id);
+const ar = document.documentElement.lang === 'ar';
+const tr = (en, arabic) => ar ? arabic : en;
+const reader = new URL('./ticket-reader-v1/',import.meta.url).href;
+const editor = el('trip-edit'), paper = el('trip-paper'), file = el('ticket');
+const fields = {
+    name:tr('Passenger name','اسم المسافر'),ticket:tr('Ticket number','رقم التذكرة'),
+    airline:tr('Airline','شركة الطيران'),flight:tr('Flight','رقم الرحلة'),
+    from:tr('From','من'),to:tr('To','إلى'),dep:tr('Departure date and time','تاريخ ووقت الإقلاع'),
+    arr:tr('Arrival date and time','تاريخ ووقت الوصول'),report:tr('Reporting time','وقت الحضور'),
+    originTerminal:tr('Departure terminal','صالة المغادرة'),destinationTerminal:tr('Arrival terminal','صالة الوصول'),
+    cabin:tr('Cabin','درجة السفر'),bags:tr('Baggage','الأمتعة')
+};
+const required = ['name','airline','flight','from','to','dep','arr'];
+const originalTitle = document.title;
+function add(parent,tag,text,style) {
+    const node = document.createElement(tag);
+    if (text) node.textContent = text;
+    if (style) node.className = style;
+    parent.append(node);
+    return node;
+}
+function row(id, values = {}) {
+    const group = el(id);
+    const person = id === 'people';
+    const line = add(group,'fieldset');
+    const keys = Object.keys(fields);
+    add(line,'legend',person ? tr('Passenger','المسافر') : tr('Flight details','بيانات الرحلة'));
+    const body = add(line,'div','','trip-fields');
+    for (const key of person ? keys.slice(0,2) : keys.slice(2)) {
+        const needed = required.includes(key);
+        const label = add(body,'label',fields[key]+(needed?' *':''));
+        const input = add(label,'input');
+        input.name = key;
+        input.dir = 'auto';
+        input.required = needed;
+        input.maxLength = 90;
+        input.pattern = key==='ticket' ? '[0-9]{3}-?[0-9]{10}' : '.*\\S.*';
+        input.value = values[key] || '';
+        if (key==='dep'||key==='arr') input.placeholder='17 Dec 2026 20:30';
+    }
+    const remove = add(line,'button',tr('Remove','حذف'),'btn');
+    remove.type='button';
+    remove.onclick=()=>{
+        if (group.children.length === 1) return;
+        line.remove();
+        group.firstElementChild.querySelector('button').hidden=group.children.length===1;
+        el('reviewed').checked=false;
+    };
+    group.firstElementChild.querySelector('button').hidden=group.children.length===1;
+    el('reviewed').checked=false;
+}
+function fill({pnr='',passengers=[],segments=[]}={}) {
+    editor.elements.reference.value=pnr;
+    el('people').replaceChildren();
+    el('legs').replaceChildren();
+    for (const person of passengers.length ? passengers : [{}]) row('people',person);
+    for (const leg of segments.length ? segments : [{}]) row('legs',leg);
+    editor.hidden=false;
+    el('manual').hidden=true;
+}
+function canvasFrom(image,x,y,w,h,scale) {
+    const canvas=document.createElement('canvas');
+    canvas.width=Math.round(w*scale);
+    canvas.height=Math.round(h*scale);
+    const ctx=canvas.getContext('2d');
+    ctx.fillStyle='white';
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.drawImage(image,x,y,w,h,0,0,canvas.width,canvas.height);
+    return canvas;
+}
+async function read(source) {
+    let worker;
+    async function scan(canvas) {
+        if (!worker) {
+            const {default:ocr}=await import(reader+'ocr.js');
+            worker=await ocr.createWorker('eng',1,{
+                workerPath:reader+'worker.min.js',workerBlobURL:false,
+                corePath:reader+'tesseract-core-lstm.js',langPath:reader.slice(0,-1),
+                gzip:false,cacheMethod:'none'
+            });
+        }
+        return scanTicket(worker,canvas,(...args)=>canvasFrom(...args,2));
+    }
+    try {
+        if (source.type==='application/pdf' || /\.pdf$/i.test(source.name)) {
+            const pdf=await import(reader+'pdf.js');
+            pdf.GlobalWorkerOptions.workerSrc=reader+'pdf.worker.js';
+            return await readPdf(pdf,new Uint8Array(await source.arrayBuffer()),scan);
+        }
+        if (!['image/jpeg','image/png','image/webp'].includes(source.type)) throw Error('format');
+        const image=await createImageBitmap(source);
+        try {
+            const {width,height}=image;
+            return await scan(canvasFrom(image,0,0,width,height,Math.min(3,2600/Math.max(width,height))));
+        } finally {image.close();}
+    } finally {if (worker) await worker.terminate();}
+}
+file.onchange=async()=>{
+    const source=file.files[0];
+    if (!source) return;
+    file.value='';
+    const status=el('trip-status');
+    if (source.size>10485760) {
+        status.textContent=tr('Choose a file under 10 MB.','اختر ملفاً أقل من ١٠ ميغابايت.');
+        return;
+    }
+    if (!editor.hidden && !confirm(tr('Replace this draft?','استبدال المسودة الحالية؟'))) return;
+    file.disabled=el('manual').disabled=true;
+    editor.hidden=true;
+    status.textContent=tr('Reading ticket on this device…','جارٍ قراءة التذكرة على جهازك…');
+    try {
+        const draft=await read(source);
+        fill(draft);
+        status.textContent=tr('Flights detected: ','عدد الرحلات المكتشفة: ')+draft.segments.length+
+            tr('. Check every field and add missing flights.','، راجع جميع الحقول وأضف الرحلات الناقصة.');
+    } catch {
+        status.textContent=tr('Could not read this file. Try an unlocked PDF of up to 10 pages, a clearer image or manual entry.','تعذّرت قراءة الملف. جرّب ملف PDF غير محمي حتى ١٠ صفحات أو صورة أوضح أو أدخل البيانات يدوياً.');
+        editor.hidden=!el('legs').children.length;
+    } finally {file.disabled=el('manual').disabled=false;}
+};
+el('manual').onclick=()=>fill();
+el('add-person').onclick=()=>row('people');
+el('add-leg').onclick=()=>row('legs');
+editor.oninput=e=>{if(e.target!==el('reviewed')) el('reviewed').checked=false;};
+function entries(id) {
+    return [...el(id).children].map(line=>Object.fromEntries(
+        [...line.querySelectorAll('input')].map(node=>[node.name,node.value.trim()])));
+}
+function preview(show) {
+    file.closest('section').hidden=show;
+    editor.hidden=show;
+    paper.hidden=el('trip-actions').hidden=!show;
+    document.title=show ? 'Midnight Travel - '+el('trip-code').textContent : originalTitle;
+    el('trip-tool').scrollIntoView();
+}
+el('reset-trip').onclick=()=>{
+    if (!confirm(tr('Clear this itinerary?','مسح برنامج السفر؟'))) return;
+    editor.reset();
+    el('people').replaceChildren();
+    el('legs').replaceChildren();
+    el('trip-output').replaceChildren();
+    el('trip-code').textContent=el('trip-status').textContent='';
+    editor.hidden=true;
+    el('manual').hidden=false;
+};
+editor.onsubmit=e=>{
+    e.preventDefault();
+    const output=el('trip-output');
+    output.replaceChildren();
+    el('trip-code').textContent=editor.elements.reference.value.toUpperCase();
+    for (const p of entries('people')) {
+        const line=add(output,'div','','traveller');
+        add(line,'strong',p.name).dir='auto';
+        if(p.ticket) add(line,'bdi',fields.ticket+' · '+p.ticket);
+    }
+    for (const leg of entries('legs')) {
+        const card=add(output,'section');
+        add(card,'h3',leg.airline+'   /   '+leg.flight).dir='auto';
+        const route=add(card,'div','','trip-route');
+        for (const [city,time,terminal] of [['from','dep','originTerminal'],['to','arr','destinationTerminal']]) {
+            if (city==='to') add(route,'span',ar?'←':'→');
+            const col=add(route,'div');
+            add(col,'small',fields[city]);
+            add(col,'strong',leg[city]).dir='auto';
+            add(col,'div',leg[time]).dir='auto';
+            if (leg[terminal]) add(col,'small',fields[terminal]+' '+leg[terminal]);
+        }
+        const details=add(card,'div','','trip-details');
+        for (const key of ['report','cabin','bags']) {
+            if(!leg[key]) continue;
+            const detail=add(details,'div');
+            add(detail,'small',fields[key]);
+            add(detail,'bdi',leg[key]);
+        }
+    }
+    preview(true);
+};
+el('back-trip').onclick=()=>preview(false);
+el('print-trip').onclick=()=>window.print();
