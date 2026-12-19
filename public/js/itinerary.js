@@ -170,7 +170,13 @@ function fill({pnr='',passengers=[],segments=[]}={},id=null) {
     el('legs').replaceChildren();
     for (const person of passengers.length ? passengers : [{}]) row('people',person);
     if(!segments.length) row('legs');
-    segments.forEach((leg,i)=>row('legs',leg,'',!!connection(segments[i-1],leg)));
+    segments.forEach((leg,i)=>{
+        const transfer=!!connection(segments[i-1],leg);
+        // A ticket may give a second check-in before the passenger even lands.
+        // Start with no transfer report. Staff can explicitly enter one if needed.
+        const line=row('legs',transfer ? {...leg,report:''} : leg,'',transfer);
+        if(transfer && id!==null && leg.report) line.savedReport=leg.report;
+    });
     editor.hidden=false;
     el('manual').hidden=true;
 }
@@ -254,7 +260,11 @@ el('return-leg').onclick=()=>{
     const legs=entries('legs'),last=legs[legs.length-1];
     row('legs',{from:last.to,to:legs[0].from}).querySelector('input').focus?.();
 };
-editor.oninput=e=>{if(e.target!==el('reviewed')) el('reviewed').checked=false;};
+editor.oninput=e=>{
+    if(e.target===el('reviewed')) return;
+    el('reviewed').checked=false;
+    for(const line of el('legs').children) delete line.savedReport;
+};
 // Local schedule times are airport wall times. Omit estimates on ambiguous dates.
 const zones = {
     PZU:'Africa/Khartoum', KRT:'Africa/Khartoum', KSL:'Africa/Khartoum', EBD:'Africa/Khartoum',
@@ -304,7 +314,7 @@ function connection(previous,leg) {
     return wait ? tr('Layover in ','توقف في ')+code+' · '+wait : '';
 }
 
-function entries(id) {
+function entries(id, preserveHistory=false) {
     // Save in the original field order even when the editor displays flight first.
     return [...el(id).children].map(line=>{
         const data={};
@@ -312,6 +322,8 @@ function entries(id) {
             if(!node.name || (node.name==='legTicket' && !node.value.trim())) continue;
             data[node.name]=node.readStamp ? node.readStamp() : node.value.trim();
         }
+        // Preserve the original fingerprint on an unchanged history reprint.
+        if(preserveHistory && line.savedReport && !data.report) data.report=line.savedReport;
         return Object.fromEntries(Object.keys(fields).filter(key=>key in data).map(key=>[key,data[key]]));
     });
 }
@@ -494,7 +506,7 @@ async function outputTrip(download) {
     try {
         await request(historyPanel.dataset.save,{
             source_id:sourceId, pnr:el('trip-code').textContent,
-            passengers:entries('people'), segments:entries('legs')
+            passengers:entries('people'), segments:entries('legs',!!sourceId)
         });
         saved=true;
         status.textContent=tr('Saved to itinerary history.','تم الحفظ في سجل برامج السفر.');
