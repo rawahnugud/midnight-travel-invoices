@@ -8,14 +8,14 @@ use Illuminate\Support\Facades\DB;
 
 class ItineraryController extends Controller
 {
-    private function visible(Request $request)
+    private function visible(Request $request, bool $removed = false)
     {
         $query = DB::table('saved_itineraries as s');
         if (! $request->user()->isAdmin()) {
             $query->where('s.user_id', $request->user()->id);
         }
 
-        return $query;
+        return $removed ? $query->whereNotNull('s.removed_at') : $query->whereNull('s.removed_at');
     }
 
     public function departures(Request $request)
@@ -66,10 +66,28 @@ class ItineraryController extends Controller
         return response()->noContent();
     }
 
+    public function changeHistory(Request $request)
+    {
+        $data = $request->validate([
+            'ids' => 'required|array|min:1|max:100',
+            'ids.*' => 'required|integer|distinct|min:1',
+            'restore' => 'required|boolean',
+        ]);
+        $restore = (bool) $data['restore'];
+        DB::transaction(function () use ($request, $data, $restore) {
+            $ids = $this->visible($request, $restore)->whereIn('s.id', $data['ids'])->pluck('s.id');
+            abort_unless($ids->count() === count($data['ids']), 404);
+            DB::table('saved_itineraries')->whereIn('id', $ids)
+                ->update(['removed_at' => $restore ? null : now()]);
+        });
+
+        return response()->noContent();
+    }
+
     public function history(Request $request)
     {
-        $request->validate(['search' => 'nullable|string|max:100', 'page' => 'nullable|integer|min:1|max:100000']);
-        $query = $this->visible($request)->join('users as u', 'u.id', '=', 's.user_id');
+        $request->validate(['removed'=>'sometimes|boolean', 'search' => 'nullable|string|max:100', 'page' => 'nullable|integer|min:1|max:100000']);
+        $query = $this->visible($request, $request->boolean('removed'))->join('users as u', 'u.id', '=', 's.user_id');
         $search = trim((string) $request->input('search'));
         if ($search !== '') {
             $query->where(function ($q) use ($search) {
@@ -135,7 +153,8 @@ class ItineraryController extends Controller
             'fingerprint' => $fingerprint,
             'created_at' => $now,
             'updated_at' => $now,
-        ]], ['user_id', 'fingerprint'], ['updated_at']);
+            'removed_at' => null,
+        ]], ['user_id', 'fingerprint'], ['updated_at', 'removed_at']);
 
         return response()->noContent();
     }

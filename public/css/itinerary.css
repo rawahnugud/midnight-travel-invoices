@@ -187,3 +187,12 @@ html[lang=en] #trip-paper .trip-labels small,html[lang=en] #trip-paper .trip-sto
 }
 #trip-edit .trip-optional-report {grid-column:span 2;align-self:center}
 #trip-edit .trip-optional-report summary {cursor:pointer;color:var(--mt-accent,#861344);font-weight:600;font-size:14px;padding:9px 0}
+.history-tools,#trip-tool .history-item {display:flex;align-items:center;gap:10px}
+.history-tools {flex-wrap:wrap;margin-top:10px}
+#history-removed {margin-inline-start:auto}
+#trip-tool .history-item {cursor:pointer;min-width:0;flex:1}
+#trip-tool .history-item span {min-width:0;overflow-wrap:anywhere}
+#trip-tool .history-item small {font-weight:400}
+#trip-tool .history-item input {width:18px;height:18px;flex-shrink:0;accent-color:var(--mt-accent,#861344)}
+#history-action:disabled {opacity:.5;cursor:default}
+#history-action:enabled {color:white;background:var(--mt-accent,#861344)}

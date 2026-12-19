@@ -447,10 +447,51 @@ async function request(url, data) {
 
 const historyStatus=el('history-status');
 const results=el('history-results');
+const selected=new Map();
+const action=el('history-action');
+const removedTab=el('history-removed');
+let removed=false,updating=false;
+function selectionChanged(){
+    action.disabled=updating || !selected.size;
+    action.textContent=(removed?tr('Restore selected','استعادة المحدد'):tr('Remove selected','إزالة المحدد'))+' ('+selected.size+')';
+    removedTab.textContent=removed?tr('Back to history','العودة للسجل'):tr('Removed items','العناصر المُزالة');
+    removedTab.disabled=updating;
+    el('history-clear').hidden=!selected.size;
+}
+function clearSelection(){
+    for(const check of selected.values()) check.checked=false;
+    selected.clear();
+    selectionChanged();
+}
+el('history-clear').onclick=clearSelection;
+removedTab.onclick=()=>{
+    removed=!removed;
+    return listHistory();
+};
+action.onclick=async()=>{
+    if(updating || !selected.size) return;
+    const message=removed
+        ? tr('Restore the selected itineraries to history and departures?', 'استعادة برامج السفر المحددة إلى السجل والمغادرات؟')
+        : tr('Remove the selected itineraries from history and departures? You can restore them from Removed items.',
+            'إزالة برامج السفر المحددة من السجل والمغادرات؟ يمكنك استعادتها من العناصر المُزالة.');
+    if(!confirm(message+' ('+selected.size+')')) return;
+    updating=true;
+    selectionChanged();
+    try {
+        await request(historyPanel.dataset.change,{ids:[...selected.keys()],restore:removed});
+        if(historyPanel.open) await listHistory();
+    } catch {
+        historyStatus.textContent=tr('Could not update history. Refresh and try again.','تعذّر تحديث السجل. حدّث الصفحة وحاول مجدداً.');
+    } finally {
+        updating=false;
+        selectionChanged();
+    }
+};
 let page=0, search='', generation=0;
 async function listHistory(more=false) {
     const current=++generation;
     if (!more) {
+        clearSelection();
         page=0;
         search=el('history-query').value.trim();
         results.replaceChildren();
@@ -458,23 +499,38 @@ async function listHistory(more=false) {
     el('history-more').hidden=true;
     historyStatus.textContent=tr('Loading…','جارٍ التحميل…');
     try {
-        const data=await request(historyPanel.dataset.list,{page:page+1,search});
+        const data=await request(historyPanel.dataset.list,{page:page+1,search,removed});
         if (current!==generation) return;
         page++;
         historyStatus.textContent=data.items.length ? '' : tr('No saved itineraries found.','لا توجد برامج سفر محفوظة.');
         for (const item of data.items) {
             const line=add(results,'div','','history-line');
-            const info=add(line,'div');
-            add(info,'strong',item.pnr+' · '+item.names).dir='auto';
-            add(info,'small',item.updated_at+' · '+item.username).dir='ltr';
+            const info=add(line,'label','','history-item');
+            const check=add(info,'input');
+            check.type='checkbox';
+            check.onchange=()=>{
+                if(updating || (check.checked && selected.size>=100)){
+                    check.checked=selected.has(item.id);
+                    if(!updating) historyStatus.textContent=tr('Select up to 100 at once.','حدد حتى ١٠٠ عنصر في المرة الواحدة.');
+                    return;
+                }
+                if(check.checked) selected.set(item.id,check);
+                else selected.delete(item.id);
+                selectionChanged();
+            };
+            const summary=add(info,'span');
+            add(summary,'strong',item.pnr+' · '+item.names).dir='auto';
+            add(summary,'small',item.updated_at+' · '+item.username).dir='ltr';
+            if(removed) continue;
             const button=add(line,'button',tr('Open','فتح'),'btn');
             button.type='button';
             button.onclick=async()=>{
                 if (!editor.hidden && !confirm(tr('Replace this draft?','استبدال المسودة الحالية؟'))) return;
+                const opening=generation;
                 button.disabled=true;
                 try {
                     const draft=await request(historyPanel.dataset.open.replace('RECORD',item.id));
-                    if (current!==generation || !historyPanel.open || historyPanel.hidden) return;
+                    if (opening!==generation || !historyPanel.open || historyPanel.hidden) return;
                     fill(draft,item.id);
                     el('trip-status').textContent=tr('Saved itinerary. Check the current flight times before reprinting.','برنامج سفر محفوظ. راجع مواعيد الرحلات قبل إعادة الطباعة.');
                     editor.scrollIntoView();
@@ -489,7 +545,7 @@ async function listHistory(more=false) {
 }
 historyPanel.ontoggle=()=>{
     if (historyPanel.open) listHistory();
-    else { generation++; results.replaceChildren(); }
+    else { generation++; clearSelection(); removed=false; results.replaceChildren(); }
 };
 el('trip-search').onsubmit=event=>{event.preventDefault();listHistory();};
 el('history-more').onclick=()=>listHistory(true);
