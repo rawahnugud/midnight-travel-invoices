@@ -41,6 +41,7 @@ Route::middleware('auth')->group(function () {
             'pageTitle' => app()->getLocale() === 'ar' ? 'برامج السفر' : 'Itineraries',
         ]))->name('itineraries.index');
         Route::post('/itineraries', [ItineraryController::class, 'store'])->name('itineraries.store');
+        Route::post('/itineraries/history/change', [ItineraryController::class, 'changeHistory'])->name('itineraries.change');
         Route::post('/itineraries/history', [ItineraryController::class, 'history'])->name('itineraries.history');
         Route::get('/itineraries/{id}', [ItineraryController::class, 'show'])->whereNumber('id')->name('itineraries.show');
         Route::get('/invoice-checks', \App\Http\Controllers\InvoiceCheckController::class)->name('invoices.checks');

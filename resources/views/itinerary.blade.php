@@ -2,7 +2,7 @@
 @section('title', $pageTitle)
 @section('content')
 @php($ar = app()->getLocale() === 'ar')
-<link rel="stylesheet" href="{{ asset('css/itinerary.css').'?v=11' }}">
+<link rel="stylesheet" href="{{ asset('css/itinerary.css').'?v=12' }}">
 <div id="trip-tool">
   <section class="trip-panel">
     <h2>{{ $ar ? 'تحويل التذكرة إلى برنامج سفر' : 'Create a travel itinerary' }}</h2>
@@ -12,7 +12,7 @@
     <p role="status" id="trip-status"></p>
     <button type="button" class="btn" id="manual">{{ $ar ? 'إدخال يدوي' : 'Enter manually' }}</button>
   </section>
-  <details id="trip-history" class="trip-panel" data-list="{{ route('itineraries.history') }}"
+  <details id="trip-history" class="trip-panel" data-change="{{ route('itineraries.change') }}" data-list="{{ route('itineraries.history') }}"
       data-open="{{ route('itineraries.show', ['id' => 'RECORD']) }}" data-save="{{ route('itineraries.store') }}">
     <summary>{{ $ar ? 'سجل برامج السفر' : 'Itinerary history' }}</summary>
     <form id="trip-search" method="post" action="{{ route('itineraries.history') }}" autocomplete="off">
@@ -22,6 +22,11 @@
         placeholder="{{ $ar ? 'اسم المسافر أو مرجع الحجز' : 'Passenger name or booking reference' }}">
       <button class="btn btn-primary" type="submit">{{ $ar ? 'بحث' : 'Search' }}</button>
     </form>
+    <div class="history-tools">
+      <button type="button" class="btn" id="history-action" disabled></button>
+      <button type="button" class="btn" id="history-clear" hidden>{{ $ar ? 'إلغاء التحديد' : 'Clear selection' }}</button>
+      <button type="button" class="btn" id="history-removed"></button>
+    </div>
     <div role="status" id="history-status"></div>
     <div id="history-results"></div>
     <button class="btn" type="button" id="history-more" hidden>{{ $ar ? 'عرض المزيد' : 'Show more' }}</button>
@@ -78,5 +83,5 @@
 </div>
 <script src="{{ asset('js/a4-pdf.js') }}?v=1"></script>
 <script src="{{ asset('js/itinerary-pdf.js') }}?v=2"></script>
-<script type="module" src="{{ asset('js/itinerary.js').'?v=14' }}"></script>
+<script type="module" src="{{ asset('js/itinerary.js').'?v=15' }}"></script>
 @endsection

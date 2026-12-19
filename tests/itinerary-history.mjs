@@ -20,15 +20,23 @@ for (const lang of ['en','ar']) {
         segments:[{flight:'3T202',airline:'Tarco Aviation',from:'PZU',to:'JED',dep:'10 Jan 27 08:00',arr:'10 Jan 27 10:00'}]};
     el('trip-edit').elements={reference:{value:''}};
     el('trip-edit').hidden=true;
-    el('trip-history').dataset={list:'list',open:'open/RECORD',save:'save'};
+    el('trip-history').dataset={change:'change',list:'list',open:'open/RECORD',save:'save'};
     el('trip-search').elements={_token:{value:'token'}};
     el('trip-plane').content={cloneNode:()=>new Element('svg')};
     el('history-query').value='ABC123';
     let prints=0, fail=false, saved;
+    let approve=false, archived=false;
     const fetch=async(url,opts)=>{
         assert.equal(opts.headers['X-CSRF-TOKEN'],'token');
+        if(url==='change'){
+            assert.deepEqual(JSON.parse(opts.body),{ids:[12],restore:archived});
+            archived=!archived;
+            return {ok:true,status:204};
+        }
         if(url==='list'){
-            assert.deepEqual(JSON.parse(opts.body),{page:1,search:'ABC123'});
+            const {removed,...filters}=JSON.parse(opts.body);
+            assert.deepEqual(filters,{page:1,search:'ABC123'});
+            if(removed!==archived) return {ok:true,json:()=>({items:[]})};
             return {ok:true,json:()=>({items:[{id:12,names:'TEST PERSON',pnr:'ABC123',username:'tester'}]})};
         }
         if(url==='open/12') return {ok:true,json:()=>draft};
@@ -36,11 +44,30 @@ for (const lang of ['en','ar']) {
         saved=JSON.parse(opts.body);
         return {ok:!fail,status:fail?419:204};
     };
-    runInNewContext(script,{URL,AbortSignal,fetch,confirm:()=>false,window:{print(){prints++}},
+    runInNewContext(script,{URL,AbortSignal,fetch,confirm:()=>approve,window:{print(){prints++}},
         document:{documentElement:{lang},getElementById:el,createElement:t=>new Element(t)}});
     el('trip-history').open=true;
     el('trip-history').ontoggle();
     await new Promise(resolve=>setImmediate(resolve));
+    const select=()=>{
+        const checkbox=el('history-results').querySelector('input');
+        checkbox.checked=true;
+        checkbox.onchange();
+    };
+    select();
+    await el('history-action').onclick();
+    assert.equal(archived,false);
+    approve=true;
+    await el('history-action').onclick();
+    assert.equal(archived,true);
+    assert.equal(el('history-results').children.length,0);
+    await el('history-removed').onclick();
+    assert.equal(el('history-results').querySelector('button'),undefined);
+    select();
+    await el('history-action').onclick();
+    assert.equal(archived,false);
+    await el('history-removed').onclick();
+    approve=false;
     await el('history-results').querySelector('button').onclick();
     const controls=el('legs').querySelectorAll('input');
     const dates=controls.filter(field=>field.type==='date');
