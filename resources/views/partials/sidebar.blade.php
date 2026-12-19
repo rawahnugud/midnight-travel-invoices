@@ -15,6 +15,7 @@
     <a href="{{ route('invoices.index') }}" class="sidebar-link {{ ($activePage ?? '') === 'invoices' ? 'active' : '' }}">@include('partials.menu-icon', ['icon' => 'invoices'])<span>{{ __('messages.nav_invoices') }}</span></a>
     @if($user?->isAdmin() || $user?->isStaff())
     <a href="{{ route('itineraries.index') }}" class="sidebar-link {{ request()->routeIs('itineraries.*') ? 'active' : '' }}">@include('partials.menu-icon', ['icon' => 'plane'])<span>{{ app()->getLocale() === 'ar' ? 'برامج السفر' : 'Itineraries' }}</span></a>
+    <a href="{{ route('departures.index') }}" class="sidebar-link {{ request()->routeIs('departures.*') ? 'active' : '' }}">@include('partials.menu-icon', ['icon' => 'reports'])<span>{{ app()->getLocale() === 'ar' ? 'المغادرات' : 'Departures' }}</span></a>
     <a href="{{ route('invoices.checks') }}" class="sidebar-link {{ request()->routeIs('invoices.checks') ? 'active' : '' }}">@include('partials.menu-icon', ['icon' => 'checks'])<span>{{ __('checks.title') }}</span></a>
     @endif
     @if($user?->isAdmin())

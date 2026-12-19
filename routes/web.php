@@ -35,6 +35,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/invoices/{invoice}/payments/{payment}', [PaymentController::class, 'show'])
         ->scopeBindings()->name('invoices.payments.show');
     Route::middleware('role:admin,staff')->group(function () {
+        Route::get('/departures', [ItineraryController::class, 'departures'])->name('departures.index');
+        Route::post('/departures/{id}', [ItineraryController::class, 'followUp'])->whereNumber('id')->name('departures.check');
         Route::get('/itineraries', fn () => view('itinerary', [
             'pageTitle' => app()->getLocale() === 'ar' ? 'برامج السفر' : 'Itineraries',
         ]))->name('itineraries.index');

@@ -43,6 +43,7 @@
   <div id="trip-actions" hidden>
     <p id="save-status" role="status">{{ $ar ? 'على الهاتف، نزّل ملف PDF ثم اطبعه من تطبيق الملفات. يُحفظ البرنامج في السجل عند طلب التنزيل أو الطباعة.' : 'On a phone, download the PDF and print it from Files. Both actions save the itinerary to history, even if you cancel printing.' }}</p>
     <button type="button" class="btn" id="back-trip">{{ $ar ? 'تعديل' : 'Edit' }}</button>
+    <button type="button" class="btn" id="save-trip">{{ $ar ? 'حفظ فقط' : 'Save only' }}</button>
     <button type="button" class="btn btn-primary" id="download-trip">{{ $ar ? 'تنزيل PDF' : 'Download PDF' }}</button>
     <button type="button" class="btn" id="print-trip">{{ $ar ? 'طباعة من المتصفح' : 'Browser print' }}</button>
   </div>
@@ -74,5 +75,5 @@
 </div>
 <script src="{{ asset('js/a4-pdf.js') }}?v=1"></script>
 <script src="{{ asset('js/itinerary-pdf.js') }}?v=2"></script>
-<script type="module" src="{{ asset('js/itinerary.js').'?v=7' }}"></script>
+<script type="module" src="{{ asset('js/itinerary.js').'?v=8' }}"></script>
 @endsection
