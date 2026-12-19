@@ -6,9 +6,9 @@
 <div id="trip-tool">
   <section class="trip-panel">
     <h2>{{ $ar ? 'تحويل التذكرة إلى برنامج سفر' : 'Create a travel itinerary' }}</h2>
-    <p>{{ $ar ? 'اختر تذكرة بدر واحدة. تتم القراءة داخل متصفحك دون رفع الملف إلى الخادم. يمكنك إدخال تفاصيل الشركات الأخرى يدوياً.' : 'Choose one Badr Airlines ticket. Your browser reads it locally. For other airlines you can enter the details manually.' }}</p>
+    <p>{{ $ar ? 'اختر تذاكر بدر أو تاركو للحجز نفسه. يمكن جمع المسافرين إذا تطابقت الرحلات والأمتعة. تتم القراءة داخل متصفحك.' : 'Select Badr or Tarco tickets for one booking. Passengers with matching flights and baggage can share one itinerary. Files stay in your browser.' }}</p>
     <label for="ticket">{{ $ar ? 'التذكرة' : 'Ticket' }} · PDF, JPG, PNG, WebP · 10 MB</label>
-    <input type="file" id="ticket" accept="application/pdf,image/png,image/jpeg,image/webp">
+    <input type="file" id="ticket" multiple accept="application/pdf,image/png,image/jpeg,image/webp">
     <p role="status" id="trip-status"></p>
     <button type="button" class="btn" id="manual">{{ $ar ? 'إدخال يدوي' : 'Enter manually' }}</button>
   </section>
@@ -49,5 +49,5 @@
     </footer>
   </article>
 </div>
-<script type="module" src="{{ asset('js/itinerary.js') }}"></script>
+<script type="module" src="{{ asset('js/itinerary.js').'?v=2' }}"></script>
 @endsection

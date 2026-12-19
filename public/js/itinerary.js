@@ -1,4 +1,4 @@
-import {readPdf, scanTicket} from './trip-reader.js';
+import {readPdf, scanTicket, combineTickets} from './trip-reader.js?v=2';
 
 const el = id => document.getElementById(id);
 const ar = document.documentElement.lang === 'ar';
@@ -11,7 +11,7 @@ const fields = {
     from:tr('From','من'),to:tr('To','إلى'),dep:tr('Departure date and time','تاريخ ووقت الإقلاع'),
     arr:tr('Arrival date and time','تاريخ ووقت الوصول'),report:tr('Reporting time','وقت الحضور'),
     originTerminal:tr('Departure terminal','صالة المغادرة'),destinationTerminal:tr('Arrival terminal','صالة الوصول'),
-    cabin:tr('Cabin','درجة السفر'),bags:tr('Baggage','الأمتعة')
+    cabin:tr('Cabin','درجة السفر'),bags:tr('Checked baggage','الأمتعة المسجلة'),hand:tr('Hand baggage','أمتعة المقصورة')
 };
 const required = ['name','airline','flight','from','to','dep','arr'];
 const originalTitle = document.title;
@@ -99,12 +99,12 @@ async function read(source) {
     } finally {if (worker) await worker.terminate();}
 }
 file.onchange=async()=>{
-    const source=file.files[0];
-    if (!source) return;
+    const files=Array.from(file.files);
+    if (!files.length) return;
     file.value='';
     const status=el('trip-status');
-    if (source.size>10485760) {
-        status.textContent=tr('Choose a file under 10 MB.','اختر ملفاً أقل من ١٠ ميغابايت.');
+    if (files.length>10 || files.some(f=>f.size>10485760)) {
+        status.textContent=tr('Select up to 10 files, each up to 10 MB.','اختر حتى ١٠ ملفات بحد أقصى ١٠ ميغابايت لكل ملف.');
         return;
     }
     if (!editor.hidden && !confirm(tr('Replace this draft?','استبدال المسودة الحالية؟'))) return;
@@ -112,12 +112,17 @@ file.onchange=async()=>{
     editor.hidden=true;
     status.textContent=tr('Reading ticket on this device…','جارٍ قراءة التذكرة على جهازك…');
     try {
-        const draft=await read(source);
+        const tickets=[];
+        for (const source of files) tickets.push(await read(source));
+        const draft=tickets.length===1 ? tickets[0] : combineTickets(tickets);
         fill(draft);
-        status.textContent=tr('Flights detected: ','عدد الرحلات المكتشفة: ')+draft.segments.length+
+        status.textContent=tr('Passengers: ','المسافرون: ')+draft.passengers.length+
+            tr(' · Flights: ',' · الرحلات: ')+draft.segments.length+
             tr('. Check every field and add missing flights.','، راجع جميع الحقول وأضف الرحلات الناقصة.');
-    } catch {
-        status.textContent=tr('Could not read this file. Try an unlocked PDF of up to 10 pages, a clearer image or manual entry.','تعذّرت قراءة الملف. جرّب ملف PDF غير محمي حتى ١٠ صفحات أو صورة أوضح أو أدخل البيانات يدوياً.');
+    } catch (error) {
+        status.textContent=['multiple bookings','different itineraries'].includes(error.message)
+            ? tr('Booking, flight or baggage details do not match. Open each ticket separately.','بيانات الحجز أو الرحلة أو الأمتعة غير متطابقة. افتح كل تذكرة على حدة.')
+            : tr('Could not read this file. Try an unlocked PDF of up to 10 pages, a clearer image or manual entry.','تعذّرت قراءة الملف. جرّب ملف PDF غير محمي حتى ١٠ صفحات أو صورة أوضح أو أدخل البيانات يدوياً.');
         editor.hidden=!el('legs').children.length;
     } finally {file.disabled=el('manual').disabled=false;}
 };
@@ -169,7 +174,7 @@ editor.onsubmit=e=>{
             if (leg[terminal]) add(col,'small',fields[terminal]+' '+leg[terminal]);
         }
         const details=add(card,'div','','trip-details');
-        for (const key of ['report','cabin','bags']) {
+        for (const key of ['report','cabin','bags','hand']) {
             if(!leg[key]) continue;
             const detail=add(details,'div');
             add(detail,'small',fields[key]);
