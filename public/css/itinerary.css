@@ -185,3 +185,5 @@ html[lang=en] #trip-paper .trip-labels small,html[lang=en] #trip-paper .trip-sto
 @media(max-width:390px){
     #trip-edit .trip-pair {grid-template-columns:1fr}
 }
+#trip-edit .trip-optional-report {grid-column:span 2;align-self:center}
+#trip-edit .trip-optional-report summary {cursor:pointer;color:var(--mt-accent,#861344);font-weight:600;font-size:14px;padding:9px 0}
