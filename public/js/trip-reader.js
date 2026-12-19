@@ -9,13 +9,13 @@ export function parseTicket(raw) {
         .map(m => ({name:m[1], ticket:m[2]}));
     const segments = [];
     const schedule = text.split(/Fare Details|Payment Receipt/i)[0];
-    const rows = schedule.split(/(?=\b(?:[A-Z][A-Z0-9]|[0-9][A-Z])\s?\d{1,4}\s+\d{2}:\d{2}\b)/);
-    for (const row of rows) {
-        const m = row.match(/^((?:[A-Z][A-Z0-9]|[0-9][A-Z])\s?\d{1,4})\s+(\d{2}:\d{2})\s+([A-Za-z ,.‘’'\/-]{1,75}\([A-Z]{3}\))\s+([A-Za-z ,.‘’'\/-]{1,75}\([A-Z]{3}\))/);
-        if (!m) continue;
+    // Early departures can have a dated check-in on the previous evening.
+    // Match the whole header so the reporting date never becomes the departure date.
+    const rows = [...schedule.matchAll(/\b((?:[A-Z][A-Z0-9]|[0-9][A-Z])\s?\d{1,4})\s+((?:\d{1,2}[- /][A-Za-z]{3}[- /](?:\d{4}|\d{2})\s+)?(?:[01]\d|2[0-3]):[0-5]\d)\s+([A-Za-z ,.‘’'\/-]{1,75}\([A-Z]{3}\))\s+([A-Za-z ,.‘’'\/-]{1,75}\([A-Z]{3}\))/g)];
+    for (const [index,m] of rows.entries()) {
         const [,number,report,from,to] = m;
         const flight = number.replace(' ','');
-        const rest = row.slice(m[0].length);
+        const rest = schedule.slice(m.index+m[0].length,rows[index+1]?.index);
         const dates = [...rest.matchAll(/\b\d{1,2}[- /](?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[- /](?:\d{4}|\d{2})\b/gi)];
         const times = rest.match(/\b(?:[01]\d|2[0-3]):[0-5]\d\b/g) || [];
         const terminals = rest.match(/\b([A-Z\d])\s+([A-Z\d])\s+(?:Economy|Business|First)/i);
@@ -29,6 +29,15 @@ export function parseTicket(raw) {
     // Excess baggage purchased is separate from both free and hand allowances.
     if (passengers.length===1 && /Excess bag paid/i.test(allowance)) {
         const rows=allowance.split(/\b[A-Z]{3}\s*[➜→]\s*[A-Z]{3}\b/).slice(1);
+        // One through allowance may cover a connected journey. Never spread
+        // a segment-only allowance to a return flight or separate itinerary.
+        const route=allowance.match(/\b([A-Z]{3})\s*[➜→]\s*([A-Z]{3})\b/);
+        if(rows.length===1 && segments.length>1 && route[1]!==route[2]
+            && segments[0].from.endsWith('('+route[1]+')')
+            && segments[segments.length-1].to.endsWith('('+route[2]+')')
+            && segments.every((leg,i)=>!i || leg.from.slice(-5)===segments[i-1].to.slice(-5))){
+            while(rows.length<segments.length) rows.push(rows[0]);
+        }
         if(rows.length===segments.length) rows.forEach((row,i)=>{
             const weights=row.match(/\b(?:\d{1,2}\s*Pc\s*\/\s*)?\d{1,3}\s*Kg\b/gi)||[];
             const hand=/Hand baggage allowance/i.test(allowance);

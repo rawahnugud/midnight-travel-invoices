@@ -49,4 +49,18 @@ assert.equal(corrected.segments[0].originTerminal,'1');
 assert.equal(corrected.segments[0].bags,'2Pc/23 Kg');
 assert.equal(corrected.segments[0].hand,'7kg');
 assert.equal(parseTicket(edited.replace('2Pc/23 Kg 0Pc/0 Kg 7kg','46 Kg 0 Kg').replace('Hand baggage allowance','')).segments[0].bags,'46 Kg');
+
+// Through booking with prior-day reporting and a single allowance row.
+const connection = header+' Travel Itinerary 3T101 01 Jan 27 22:45 Cairo Intl (CAI) Port Sudan (PZU) 02 Jan 27 02:45 02 Jan 27 05:00 1 1 Economy class OK 3T102 04:30 Port Sudan (PZU) Kassala (KSL) 02 Jan 27 07:30 02 Jan 27 08:30 1 N Economy class OK Fare Details Baggage allowance Excess bag paid Hand baggage allowance CAI ➜ KSL 2Pc/23Kg 7kg Fare Rules';
+for (const stamp of ['01 Jan 27','01-Jan-2027','01/JAN/27']){
+    const legs=parseTicket(connection.replace('01 Jan 27',stamp)).segments;
+    assert.equal(legs.length,2);
+    assert.equal(legs[0].report,stamp+' 22:45');
+    assert.equal(legs[0].dep,'02 Jan 27 02:45');
+    assert.equal(legs[0].arr,'02 Jan 27 05:00');
+    assert.equal(legs[1].report,'04:30');
+    assert.equal(legs[1].destinationTerminal,'N');
+    assert(legs.every(leg=>leg.bags==='2Pc/23Kg' && leg.hand==='7kg'));
+}
+assert.equal(parseTicket(connection.replace('CAI ➜ KSL','CAI ➜ PZU')).segments[1].bags,undefined);
 console.log('Itinerary checks passed');
