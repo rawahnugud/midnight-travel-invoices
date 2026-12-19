@@ -55,7 +55,8 @@ class ItineraryController extends Controller
             'passengers.*.name' => 'required|string|max:90',
             'passengers.*.ticket' => ['nullable', 'string', 'regex:/^[0-9]{3}-?[0-9]{10}$/D'],
             'segments' => 'required|array|min:1|max:50',
-            'segments.*' => 'array:airline,flight,from,to,dep,arr,report,originTerminal,destinationTerminal,cabin,bags,hand',
+            'segments.*' => 'array:airline,flight,from,to,dep,arr,report,originTerminal,destinationTerminal,cabin,bags,hand,legTicket',
+            'segments.*.legTicket' => ['nullable', 'string', 'regex:/^[0-9]{3}-?[0-9]{10}$/D'],
         ];
         foreach (['airline', 'flight', 'from', 'to', 'dep', 'arr'] as $field) {
             $rules['segments.*.'.$field] = 'required|string|max:90';

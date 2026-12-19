@@ -51,10 +51,6 @@
 [dir=rtl] #trip-paper .trip-time bdi {margin:0 0 0 10px}
 #trip-paper .trip-city {font-weight:bold;display:inline-block;max-width:100%}
 #trip-paper .trip-meta {margin-top:3px}
-#trip-paper .trip-connector {align-self:start; margin-top:26px; color:var(--brand)}
-#trip-paper .trip-connector::before,#trip-paper .trip-connector::after {
-    content:""; flex:1; border-top:1px dashed #ad8296;
-}
 #trip-paper svg {margin:0 10px}
 [dir=rtl] #trip-paper svg {transform:scaleX(-1)}
 #trip-paper .trip-details {
@@ -65,18 +61,6 @@
 #trip-paper:not(.trip-compact) .trip-time strong {font-size:22px}
 #trip-paper .trip-labels small, #trip-paper .trip-stop small {font-size:11px; font-weight:bold}
 html[lang=en] #trip-paper .trip-labels small,html[lang=en] #trip-paper .trip-stop small {text-transform:uppercase;letter-spacing:1.2px}
-#trip-paper .trip-connector {position:relative}
-#trip-paper .trip-connector svg {width:28px;height:28px}
-#trip-paper .trip-stop:first-child {position:relative}
-#trip-paper .trip-stop:first-child::after,#trip-paper .trip-stop:last-child::before {
-    content:"";position:absolute;top:36px;width:6px;height:6px;border:2px solid var(--brand);border-radius:50%;background:white
-}
-#trip-paper .trip-stop:last-child {position:relative}
-#trip-paper .trip-stop:first-child::after {right:-13px}
-#trip-paper .trip-stop:last-child::before {left:-13px}
-[dir=rtl] #trip-paper .trip-stop:first-child::after {right:auto;left:-13px}
-[dir=rtl] #trip-paper .trip-stop:last-child::before {left:auto;right:-13px}
-#trip-paper.trip-compact .trip-stop::after,#trip-paper.trip-compact .trip-stop::before {display:none}
 #trip-paper .trip-details>div {padding-inline-start:29px;position:relative}
 #trip-paper .trip-details>div::before {position:absolute;left:0;top:6px}
 [dir=rtl] #trip-paper .trip-details>div::before {right:0;left:auto}
@@ -140,3 +124,38 @@ html[lang=en] #trip-paper .trip-labels small,html[lang=en] #trip-paper .trip-sto
 .history-line {padding-top:10px;border-top:1px solid #e3e6ed;overflow-wrap:anywhere}
 .history-line small {display:block;color:#536277}
 #trip-history button {flex-shrink:0}
+
+/* Shared route artwork and connecting flights */
+#trip-paper h3 {justify-content:flex-start;background:#fcf9f3;flex-wrap:wrap}
+#trip-paper .trip-airline {width:105px;height:34px;mix-blend-mode:multiply}
+#trip-paper .trip-ticket {margin-inline-start:auto;color:#46556a;font-size:13px;font-weight:400}
+#trip-paper .trip-connector {color:var(--brand);align-self:center;position:relative;margin:0;flex-direction:column;justify-content:center}
+#trip-paper .trip-connector::before,#trip-paper .trip-connector::after {display:none}
+#trip-paper .trip-connector svg {width:100%;max-width:200px;height:auto;z-index:1;margin:0}
+#trip-paper .trip-map {position:absolute;width:165%;max-width:165%;max-height:152px;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none}
+#trip-paper .trip-stop {position:relative;z-index:1}
+#trip-paper .trip-duration {color:#69451d;font-weight:bold;z-index:1}
+#trip-paper .trip-report bdi {color:var(--brand)}
+#trip-paper .trip-wait {display:flex;align-items:center;gap:12px;justify-content:center;text-align:center;color:#794c17;font-weight:bold;break-after:avoid}
+#trip-paper .trip-wait::before,#trip-paper .trip-wait::after {content:"";flex:1;border-top:1px solid #e4d2b2}
+#trip-paper:not(.trip-compact) .trip-stop {display:flex;flex-direction:column}
+#trip-paper:not(.trip-compact) .trip-time {display:contents}
+#trip-paper:not(.trip-compact) .trip-time bdi {margin:0;font-size:32px}
+#trip-paper:not(.trip-compact) .trip-time strong {order:1;margin-top:5px}
+#trip-paper:not(.trip-compact) .trip-meta {order:2}
+#trip-paper.trip-compact .trip-map {max-height:90px}
+@media screen and (max-width:680px) {
+    #trip-paper .trip-route {grid-template-columns:minmax(0,1fr) 24% minmax(0,1fr)}
+    #trip-paper .trip-duration {font-size:11px;text-align:center}
+    #trip-paper .trip-map {width:120%}
+    #trip-paper .trip-ticket {width:100%;margin:0}
+    #trip-paper .trip-meta {font-size:11px}
+}
+#trip-paper h3 .trip-airline {margin-inline-end:10px}
+@media print {
+    #trip-paper.trip-compact .trip-airline {height:23px;width:76px}
+    #trip-paper.trip-compact .trip-connector svg {max-width:125px}
+    #trip-paper.trip-compact .trip-route {padding:4px 0}
+    #trip-paper.trip-compact section {margin:6px 0}
+    #trip-paper.trip-compact footer {margin:5px 0}
+}

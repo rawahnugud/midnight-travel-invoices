@@ -6,7 +6,13 @@ window.itineraryPdf = async function (paper) {
     const ink = '#17273c', muted = '#46556a', edge = '#ded7ce';
     const text = node => node?.textContent.trim() || '';
     const logo = paper.querySelector('header img');
-    if (logo) await logo.decode();
+    await Promise.all([...paper.querySelectorAll('img')].map(img=>new Promise(resolve=>{
+        if(img.complete) return resolve();
+        img.addEventListener('load',resolve,{once:true});
+        img.addEventListener('error',resolve,{once:true});
+        setTimeout(resolve,4000);
+    })));
+    if(logo && !logo.naturalWidth) throw new Error('Agency logo unavailable');
     const canvas = document.createElement('canvas');
     canvas.width = 595 * 3;
     canvas.height = 842 * 3;
@@ -33,7 +39,7 @@ window.itineraryPdf = async function (paper) {
     function label(value,x,top,w,size=10,bold=false,color=ink,align='start') {
         ctx.font=(bold?'bold ':'')+size+'px Arial, sans-serif';
         ctx.fillStyle=color;
-        ctx.direction=/^[^A-Za-z0-9]*[\u0600-\u06ff]/.test(value)?'rtl':'ltr';
+        ctx.direction=/^[^A-Za-z]*[\u0600-\u06ff]/.test(value)?'rtl':'ltr';
         const right=rtl !== (align==='end');
         ctx.textAlign=align==='center'?'center':right?'right':'left';
         ctx.fillText(value,left(x,w)+(align==='center'?w/2:right?w:0),top+size,w);
@@ -60,23 +66,29 @@ window.itineraryPdf = async function (paper) {
     function reserve(h) {
         if (y+h>810) {save();start();}
     }
-    function plane(top) {
+    function plane(card,top) {
+        const map=card.querySelector('.trip-map');
+        const w=compact?142:232;
+        if(map?.naturalWidth) ctx.drawImage(map,297.5-w/2,top-w*.22,w,w*.44);
         ctx.save();
-        ctx.translate(297.5,top);
-        if (rtl) ctx.scale(-1,1);
-        ctx.strokeStyle=accent;
-        ctx.fillStyle=accent;
-        ctx.lineWidth=.65;
-        for (const sign of [-1,1]) {
-            ctx.beginPath();
-            ctx.arc(sign*72,0,2.6,0,Math.PI*2);
-            ctx.stroke();
-            for(let x=14;x<68;x+=4) ctx.fillRect(sign*x,0,2,.5);
+        ctx.translate(297.5,top-21);
+        const scale=compact ? .61 : .81;
+        ctx.scale(rtl?-scale:scale,scale);
+        ctx.translate(-100,0);
+        ctx.lineWidth=2;
+        ctx.strokeStyle='#be985a';
+        ctx.setLineDash([4,5]);
+        ctx.beginPath();
+        ctx.moveTo(7,47);ctx.quadraticCurveTo(100,-12,193,47);ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.strokeStyle=accent;ctx.fillStyle='white';
+        for(const x of [7,193]){
+            ctx.beginPath();ctx.arc(x,47,4,0,Math.PI*2);ctx.fill();ctx.stroke();
         }
-        ctx.scale(.8,.8);
-        ctx.translate(-12,-12);
-        ctx.fill(new Path2D(paper.querySelector('#trip-plane').content.querySelector('path').getAttribute('d')));
+        ctx.fillStyle=accent;
+        ctx.fill(new Path2D(card.querySelector('svg path').getAttribute('d')));
         ctx.restore();
+        label(text(card.querySelector('.trip-duration')),228,top+(compact?4:12),139,10,true,'#69451d','center');
     }
     const icons = {
         report:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 6v6l4 2',
@@ -86,25 +98,51 @@ window.itineraryPdf = async function (paper) {
     };
     function drawCard(card,last) {
         const details=[...card.querySelectorAll('.trip-details>div')];
-        const h=(compact?106:132)+(details.length?(compact?32:44):0);
-        reserve(h+(last?76:0));
+        const bodyHeight=compact?103:154;
+        const h=bodyHeight+(details.length?(compact?31:44):0);
+        const before=card.previousElementSibling;
+        const wait=before?.classList.contains('trip-wait')?text(before):'';
+        const gap=compact?18:24;
+        reserve(h+(wait?gap:0)+(last?76:0));
+        if(wait){
+            for(const x of [35,415]) box(x,y+5,145,.8,'#e4d2b2');
+            label(wait,183,y-2,229,10,true,'#794c17','center');
+            y+=gap;
+        }
         box(35,y,525,h,'#fff',8,true);
-        box(36,y+1,523,28,'#fbf6ed',7);
-        box(36,y+17,523,12,'#fbf6ed');
-        label(text(card.querySelector('h3 bdi')),48,y+7,365,11,true,accent);
-        label(text(card.querySelector('.trip-flight')),420,y+7,127,11,true,accent,'end');
-        const top=y+(compact?34:43);
-        plane(top+26);
+        box(36,y+1,523,28,'#fcf9f3',7);
+        box(36,y+17,523,12,'#fcf9f3');
+        const carrier=card.querySelector('.trip-airline');
+        const branded=carrier?.naturalWidth>0;
+        if(branded){
+            const w=22*carrier.naturalWidth/carrier.naturalHeight;
+            ctx.drawImage(carrier,left(48,w),y+4,w,22);
+        } else label(carrier?.alt || text(card.querySelector('.trip-name')),48,y+7,175,11,true,accent);
+        label(text(card.querySelector('.trip-flight')),branded?132:232,y+7,100,11,true,accent);
+        const ticket=card.querySelector('.trip-ticket');
+        if(ticket){
+            label(text(ticket.querySelector('span')),340,y+8,75,9,false,muted,'end');
+            label(text(ticket.querySelector('bdi')),419,y+8,128,10,false,muted,'end');
+        }
+        const top=y+(compact?34:38);
+        plane(card,top+(compact?32:53));
         card.querySelectorAll('.trip-stop').forEach((stop,index)=>{
             const x=index?377:48, align=index?'end':'start';
             const code=text(stop.querySelector('.trip-time bdi'));
             label(text(stop.querySelector('small')),x,top,170,9,false,muted,align);
+            if(!compact){
+                label(code,x,top+11,170,25,true,accent,align);
+                label(text(stop.querySelector('.trip-city')),x,top+40,170,11,false,ink,align);
+                label(text(stop.querySelector('strong')),x,top+57,170,19,true,ink,align);
+                label(text(stop.querySelector('.trip-meta')),x,top+86,170,10,false,muted,align);
+                return;
+            }
             if (code) label(code,x+(index?111:0),top+11,59,22,true,accent,align);
             label(text(stop.querySelector('strong')),x+(!index&&code?61:0),top+15,code?109:170,17,true,ink,align);
             label(text(stop.querySelector('.trip-city')),x,top+39,170,10,true,ink,align);
             label(text(stop.querySelector('.trip-meta')),x,top+54,170,9.5,false,muted,align);
         });
-        const base=y+(compact?106:132);
+        const base=y+bodyHeight;
         if (details.length) box(48,base,499,.6,edge);
         details.forEach((item,i)=>{
             const w=499/details.length,x=48+i*w;
@@ -115,9 +153,9 @@ window.itineraryPdf = async function (paper) {
             if(icon) ctx.stroke(new Path2D(icon));
             ctx.restore();
             label(text(item.querySelector('small')),x+21,base+(compact?4:8),w-25,9,false,muted);
-            label(text(item.querySelector('bdi')),x+21,base+(compact?16:20),w-25,10,true);
+            label(text(item.querySelector('bdi')),x+21,base+(compact?16:20),w-25,10,true,item.className==='trip-report'?accent:ink);
         });
-        y+=h+10;
+        y+=h+(compact?5:10);
     }
     try {
         start();
