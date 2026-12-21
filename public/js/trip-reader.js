@@ -196,12 +196,40 @@ export async function readPdf(pdf, bytes, scan) {
     } finally { await task.destroy(); }
 }
 
+// OCR splits the column title into two words. Use their combined bounds
+// and the ticket's vertical centre so a blank cell cannot shift later rows.
+function readScannedPassports(passengers, words) {
+    const cells = words.map(w => ({
+        left: +w[6], right: +w[6] + +w[8], middle: +w[7] + w[9]/2,
+        height: +w[9], confidence: +w[10], text: w[11].trim()
+    }));
+    const headers = cells.filter(c => /^Passport$/i.test(c.text));
+    if (headers.length !== 1) return;
+    const header = headers[0];
+    const titles = cells.filter(c => /^(Number|No\.?)$/i.test(c.text)
+        && c.left >= header.right && c.left - header.right < header.height
+        && Math.abs(c.middle - header.middle) < header.height/2);
+    if (titles.length !== 1) return;
+    for (const passenger of passengers) {
+        const tickets = cells.filter(c => c.text === passenger.ticket);
+        if (tickets.length !== 1 || tickets[0].middle <= header.middle) continue;
+        const ticket = tickets[0];
+        const matches = cells.filter(c => Math.abs(c.middle - ticket.middle) < ticket.height * 0.65
+            && c.left >= header.left - header.height/3 && c.right <= titles[0].right + header.height/3);
+        if (matches.length === 1 && matches[0].confidence >= 70
+            && /^(?=.*\d)[A-Z0-9]{5,12}$/.test(matches[0].text)) {
+            passenger.passport = matches[0].text;
+        }
+    }
+}
+
 export async function scanTicket(worker, canvas, crop) {
     await worker.setParameters({tessedit_pageseg_mode:'6'});
     const {data} = await worker.recognize(canvas, {}, {text:true,tsv:true});
     const trip = parseTicket(data.text);
     // Badr screenshots stack dates over times in two narrow cells.
     const words = data.tsv.split('\n').map(line=>line.split('\t')).filter(w=>w[0]==='5');
+    readScannedPassports(trip.passengers, words);
     for (const leg of trip.segments) {
         if (!leg.flight.startsWith('J4') || (leg.dep && leg.arr)) continue;
         const f = words.find(w=>w[11]===leg.flight);

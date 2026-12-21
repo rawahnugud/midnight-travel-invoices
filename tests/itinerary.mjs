@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {parsePdfPage, parseTicket, readPdf, combineTickets} from '../public/js/trip-reader.js';
+import {scanTicket, parsePdfPage, parseTicket, readPdf, combineTickets} from '../public/js/trip-reader.js';
 
 const first = 'J4321 17:30 Port Sudan (PZU) Khartoum (KRT) 17-Dec-26 20:30 17-Dec-26 21:45 1 1 Economy class OK';
 const second = 'J4320 04:00 Khartoum (KRT) Port Sudan (PZU) 24 Dec 26 07:00 24 Dec 26 08:15 1 1 Economy class OK';
@@ -75,3 +75,22 @@ assert.equal(parseTicket(tarco).segments[0].aircraft,undefined);
 assert.equal(parseTicket(header+' '+first+' Canadair (Bombardier) Regional Jet 200 Fare Details').segments[0].aircraft,'Canadair (Bombardier) Regional Jet 200');
 assert.throws(()=>combineTickets([withPassport,{...withPassport,passengers:[{...withPassport.passengers[0],passport:'X9999999'}]}]),/different itineraries/);
 console.log('Itinerary checks passed');
+
+// Synthetic Tesseract TSV, with a phone beside an optional passport cell.
+const ocrWord = (x,y,width,text,score=95) =>
+    [5,1,1,1,1,1,x,y,width,20,score,text].join('\t');
+async function scannedPeople(...values) {
+    const tsv = [
+        ocrWord(500,10,95,'Passport'), ocrWord(605,10,85,'Number'),
+        ocrWord(100,60,140,'0001234567890'), ocrWord(330,60,130,'249123456789'),
+        ocrWord(100,110,140,'0001234567891'), ...values
+    ].join('\n');
+    const text = header+' Mrs. SAMPLE TWO 0001234567891 '+first+' Fare Details 1Pc/20 Kg';
+    const worker = {setParameters:async()=>{}, recognize:async()=>({data:{text,tsv}})};
+    return (await scanTicket(worker)).passengers.map(p=>p.passport);
+}
+const secondCell = ocrWord(525,111,120,'001234567');
+assert.deepEqual(await scannedPeople(ocrWord(525,59,120,'P01234567'),secondCell),['P01234567','001234567']);
+assert.deepEqual(await scannedPeople(secondCell),[undefined,'001234567']);
+assert.deepEqual(await scannedPeople(ocrWord(525,60,120,'P01234567',30)),[undefined,undefined]);
+assert.deepEqual(await scannedPeople(ocrWord(502,60,80,'P01234'),ocrWord(590,60,80,'56789')),[undefined,undefined]);

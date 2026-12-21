@@ -83,5 +83,5 @@
 </div>
 <script src="{{ asset('js/a4-pdf.js') }}?v=1"></script>
 <script src="{{ asset('js/itinerary-pdf.js') }}?v=3"></script>
-<script type="module" src="{{ asset('js/itinerary.js').'?v=16' }}"></script>
+<script type="module" src="{{ asset('js/itinerary.js').'?v=17' }}"></script>
 @endsection

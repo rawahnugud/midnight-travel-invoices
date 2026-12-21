@@ -1,4 +1,4 @@
-import {readPdf, scanTicket, combineTickets} from './trip-reader.js?v=5';
+import {readPdf, scanTicket, combineTickets} from './trip-reader.js?v=6';
 
 const el = id => document.getElementById(id);
 const ar = document.documentElement.lang === 'ar';
