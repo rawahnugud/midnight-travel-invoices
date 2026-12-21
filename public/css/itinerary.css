@@ -196,3 +196,19 @@ html[lang=en] #trip-paper .trip-labels small,html[lang=en] #trip-paper .trip-sto
 #trip-tool .history-item input {width:18px;height:18px;flex-shrink:0;accent-color:var(--mt-accent,#861344)}
 #history-action:disabled {opacity:.5;cursor:default}
 #history-action:enabled {color:white;background:var(--mt-accent,#861344)}
+#trip-paper .trip-aircraft {font-size:13px;font-weight:400;color:#46556a}
+#trip-paper .traveller.with-passport,#trip-paper .traveller.with-ticket {display:grid;grid-template-columns:minmax(0,1fr) 32%}
+#trip-paper .traveller.with-passport.with-ticket {grid-template-columns:minmax(0,1fr) 24% 28%}
+#trip-paper .traveller>:not(:first-child){text-align:end}
+#trip-edit #people .field-passport,#trip-edit #people .field-ticket {grid-column:span 1}
+@media screen and (max-width:680px){
+    #trip-paper .traveller.trip-labels.with-passport,#trip-paper .traveller.trip-labels.with-ticket {display:none}
+    #trip-paper .traveller.with-passport,#trip-paper .traveller.with-ticket {grid-template-columns:1fr!important;gap:2px;margin-bottom:8px}
+    #trip-paper .traveller bdi {text-align:start!important;letter-spacing:0;font-size:13px}
+    #trip-paper .traveller-passport::before {content:"Passport · "}
+    #trip-paper .traveller-ticket::before {content:"Ticket · "}
+    [lang=ar] #trip-paper .traveller-passport::after {content:" · الجواز"}
+    [lang=ar] #trip-paper .traveller-ticket::after {content:" · التذكرة"}
+    [lang=ar] #trip-paper .traveller bdi::before {content:none}
+    #trip-edit #people .field-passport,#trip-edit #people .field-ticket {grid-column:span 2}
+}

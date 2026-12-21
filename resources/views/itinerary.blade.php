@@ -2,7 +2,7 @@
 @section('title', $pageTitle)
 @section('content')
 @php($ar = app()->getLocale() === 'ar')
-<link rel="stylesheet" href="{{ asset('css/itinerary.css').'?v=12' }}">
+<link rel="stylesheet" href="{{ asset('css/itinerary.css').'?v=13' }}">
 <div id="trip-tool">
   <section class="trip-panel">
     <h2>{{ $ar ? 'تحويل التذكرة إلى برنامج سفر' : 'Create a travel itinerary' }}</h2>
@@ -33,7 +33,7 @@
   </details>
   <form class="trip-panel" id="trip-edit" hidden autocomplete="off">
     <h2>{{ $ar ? 'مراجعة بيانات السفر' : 'Review travel details' }}</h2>
-    <p>{{ $ar ? 'طابق الأسماء والتواريخ والأوقات وجميع الرحلات مع الأصل. لن تظهر الأسعار أو بيانات الجواز أو الدفع في النسخة النهائية.' : 'Compare every name, date, time and flight with the original. The itinerary excludes fares, passport details and payment information.' }}</p>
+    <p>{{ $ar ? 'راجع بيانات المسافرين والرحلات. ستظهر أرقام الجوازات المُدخلة في النسخة المشتركة وتُحفظ في السجل. امسح الرقم لاستبعاده.' : 'Check passenger and flight details. Passport numbers appear on the shared itinerary and are saved in history. Clear a number to leave it out.' }}</p>
     <label>{{ $ar ? 'مرجع الحجز' : 'Booking reference' }}
       <input placeholder="ABC123" autocapitalize="characters" name="reference" dir="ltr" required pattern="[a-zA-Z0-9]{3,12}" maxlength="12">
     </label>
@@ -82,6 +82,6 @@
   </article>
 </div>
 <script src="{{ asset('js/a4-pdf.js') }}?v=1"></script>
-<script src="{{ asset('js/itinerary-pdf.js') }}?v=2"></script>
-<script type="module" src="{{ asset('js/itinerary.js').'?v=15' }}"></script>
+<script src="{{ asset('js/itinerary-pdf.js') }}?v=3"></script>
+<script type="module" src="{{ asset('js/itinerary.js').'?v=16' }}"></script>
 @endsection
