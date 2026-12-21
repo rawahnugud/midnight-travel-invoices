@@ -117,17 +117,18 @@ class ItineraryController extends Controller
         $rules = [
             'pnr' => ['required', 'regex:/^[A-Z0-9]{3,12}$/D', 'string'],
             'passengers' => 'required|array|min:1|max:100',
-            'passengers.*' => 'array:name,ticket',
+            'passengers.*' => 'array:name,ticket,passport',
+            'passengers.*.passport' => ['nullable', 'string', 'regex:/^[A-Za-z0-9]{1,20}$/D'],
             'passengers.*.name' => 'required|string|max:90',
             'passengers.*.ticket' => ['nullable', 'string', 'regex:/^[0-9]{3}-?[0-9]{10}$/D'],
             'segments' => 'required|array|min:1|max:50',
-            'segments.*' => 'array:airline,flight,from,to,dep,arr,report,originTerminal,destinationTerminal,cabin,bags,hand,legTicket',
+            'segments.*' => 'array:airline,flight,from,to,dep,arr,report,originTerminal,destinationTerminal,cabin,bags,hand,legTicket,aircraft',
             'segments.*.legTicket' => ['nullable', 'string', 'regex:/^[0-9]{3}-?[0-9]{10}$/D'],
         ];
         foreach (['airline', 'flight', 'from', 'to', 'dep', 'arr'] as $field) {
             $rules['segments.*.'.$field] = 'required|string|max:90';
         }
-        foreach (['report', 'originTerminal', 'destinationTerminal', 'cabin', 'bags', 'hand'] as $field) {
+        foreach (['report', 'originTerminal', 'destinationTerminal', 'cabin', 'bags', 'hand', 'aircraft'] as $field) {
             $rules['segments.*.'.$field] = 'nullable|string|max:90';
         }
         $data = $request->validate($rules);

@@ -1,4 +1,4 @@
-import {readPdf, scanTicket, combineTickets} from './trip-reader.js?v=4';
+import {readPdf, scanTicket, combineTickets} from './trip-reader.js?v=5';
 
 const el = id => document.getElementById(id);
 const ar = document.documentElement.lang === 'ar';
@@ -13,6 +13,8 @@ const fields = {
     originTerminal:tr('Departure terminal','صالة المغادرة'),destinationTerminal:tr('Arrival terminal','صالة الوصول'),
     cabin:tr('Cabin','درجة السفر'),bags:tr('Checked baggage','الأمتعة المسجلة'),hand:tr('Hand baggage','أمتعة المقصورة')
 };
+fields.passport=tr('Passport number','رقم الجواز');
+fields.aircraft=tr('Aircraft type','نوع الطائرة');
 fields.legTicket=tr('Flight ticket number (solo travel only)','رقم تذكرة الرحلة (لمسافر واحد فقط)');
 const required = ['name','airline','flight','from','to','dep','arr'];
 const originalTitle = document.title;
@@ -34,6 +36,7 @@ const airports={PZU:'Port Sudan',KRT:'Khartoum',KSL:'Kassala',EBD:'El Obeid',CAI
     ADD:'Addis Ababa',NBO:'Nairobi',JUB:'Juba',EBB:'Entebbe/Kampala',ASM:'Asmara',DOH:'Doha',JED:'Jeddah',
     RUH:'Riyadh',MED:'Madinah',DMM:'Dammam',DXB:'Dubai Intl',SHJ:'Sharjah',AUH:'Abu Dhabi',MCT:'Muscat',IST:'Istanbul'};
 const suggestions={
+    aircraft:['Boeing 737-800','Boeing 737-500','Boeing 737-400','Airbus A320','Airbus A321','CRJ-200','ATR 72'],
     airport:Object.entries(airports).map(([code,city])=>city+' ('+code+')'),
     airline:Object.values(carriers),cabin:['Economy class','Premium economy','Business class','First class'],
     bags:['1Pc/20Kg','1Pc/23Kg','2Pc/23Kg','2Pc/32Kg','20 Kg','23 Kg','30 Kg','46 Kg','0Pc/0 Kg'],
@@ -90,8 +93,8 @@ function row(id, values = {}, initialDate='', connecting=false) {
     add(line,'legend',person ? tr('Passenger','المسافر') : tr('Flight details','بيانات الرحلة'));
     const body = add(line,'div','','trip-fields');
     const inputs={},schedule={};
-    const keys=person?['name','ticket']:['flight','airline','from','to','dep','arr','report','originTerminal',
-        'destinationTerminal','cabin','bags','hand','legTicket'];
+    const keys=person?['name','ticket','passport']:['flight','airline','from','to','dep','arr','report','originTerminal',
+        'destinationTerminal','cabin','bags','hand','legTicket','aircraft'];
     for (const key of keys) {
         const value=values[key]||'';
         if(['dep','arr','report'].includes(key)){
@@ -113,6 +116,13 @@ function row(id, values = {}, initialDate='', connecting=false) {
         input.maxLength = 90;
         const ticket=['ticket','legTicket'].includes(key);
         input.pattern = ticket ? '[0-9]{3}-?[0-9]{10}' : '.*\\S.*';
+        if(key==='passport'){
+            input.dir='ltr';
+            input.autocomplete='off';
+            input.maxLength=20;
+            input.pattern='[A-Za-z0-9]+';
+            input.oninput=()=>{input.value=input.value.replace(/\s/g,'').toUpperCase();};
+        }
         if(ticket){
             input.inputMode='numeric';
             input.placeholder='000-1234567890';
@@ -319,7 +329,7 @@ function entries(id, preserveHistory=false) {
     return [...el(id).children].map(line=>{
         const data={};
         for(const node of line.querySelectorAll('input')){
-            if(!node.name || (node.name==='legTicket' && !node.value.trim())) continue;
+            if(!node.name || (['legTicket','passport','aircraft'].includes(node.name) && !node.value.trim())) continue;
             data[node.name]=node.readStamp ? node.readStamp() : node.value.trim();
         }
         // Preserve the original fingerprint on an unchanged history reprint.
@@ -363,13 +373,18 @@ editor.onsubmit=e=>{
             'للمجموعات، أدخل أرقام التذاكر بجانب كل مسافر وامسح أرقام التذاكر من الرحلات.'));
         return;
     }
-    const heading=add(output,'div','','traveller trip-labels');
+    const passports=people.some(p=>p.passport);
+    const tickets=people.length>1 && people.some(p=>p.ticket);
+    const classes='traveller'+(passports?' with-passport':'')+(tickets?' with-ticket':'');
+    const heading=add(output,'div','',classes+' trip-labels');
     add(heading,'small',tr('Passenger','المسافر'));
-    if (people.length>1 && people.some(p=>p.ticket)) add(heading,'small',fields.ticket);
+    if(passports) add(heading,'small',fields.passport,'passport-heading');
+    if(tickets) add(heading,'small',fields.ticket,'ticket-heading');
     for (const p of people) {
-        const line=add(output,'div','','traveller');
+        const line=add(output,'div','',classes);
         add(line,'strong',p.name).dir='auto';
-        if (people.length>1 && p.ticket) add(line,'bdi',p.ticket);
+        if(passports) add(line,'bdi',p.passport||'—','traveller-passport').dir='ltr';
+        if(tickets) add(line,'bdi',p.ticket||'—','traveller-ticket').dir='ltr';
     }
     paper.classList.toggle('trip-compact',legs.length>=3);
     const art=new URL('../itinerary-art/',reader);
@@ -385,6 +400,7 @@ editor.onsubmit=e=>{
             logo.src=art+carrier+'.png';
         } else add(heading,'bdi',leg.airline,'trip-name');
         add(heading,'bdi',leg.flight,'trip-flight');
+        if(leg.aircraft) add(heading,'bdi',leg.aircraft,'trip-aircraft');
         if(people.length===1 && (leg.legTicket || people[0].ticket)) {
             const ticket=add(heading,'div','','trip-ticket');
             add(ticket,'span',tr('Ticket','التذكرة')+' ');

@@ -114,11 +114,13 @@ window.itineraryPdf = async function (paper) {
         box(36,y+17,523,12,'#fcf9f3');
         const carrier=card.querySelector('.trip-airline');
         const branded=carrier?.naturalWidth>0;
+        const aircraft=text(card.querySelector('.trip-aircraft'));
         if(branded){
             const w=22*carrier.naturalWidth/carrier.naturalHeight;
             ctx.drawImage(carrier,left(48,w),y+4,w,22);
-        } else label(carrier?.alt || text(card.querySelector('.trip-name')),48,y+7,175,11,true,accent);
-        label(text(card.querySelector('.trip-flight')),branded?132:232,y+7,100,11,true,accent);
+        } else label(carrier?.alt || text(card.querySelector('.trip-name')),48,y+7,aircraft?105:175,11,true,accent);
+        label(text(card.querySelector('.trip-flight')),branded?132:aircraft?160:232,y+7,aircraft?51:100,11,true,accent);
+        if(aircraft) label(aircraft,branded?190:218,y+8,branded?145:117,9,false,muted);
         const ticket=card.querySelector('.trip-ticket');
         if(ticket){
             label(text(ticket.querySelector('span')),340,y+8,75,9,false,muted,'end');
@@ -160,16 +162,20 @@ window.itineraryPdf = async function (paper) {
     try {
         start();
         const people=[...paper.querySelectorAll('.traveller:not(.trip-labels)')];
-        const headings=paper.querySelectorAll('.trip-labels small');
+        const hasPassport=paper.querySelector('.passport-heading');
+        const hasTicket=paper.querySelector('.ticket-heading');
+        const columns=[['.trip-labels small','strong',35,hasPassport && hasTicket?240:336,'start']];
+        if(hasPassport) columns.push(['.passport-heading','.traveller-passport',hasTicket?280:380,hasTicket?125:180,'end']);
+        if(hasTicket) columns.push(['.ticket-heading','.traveller-ticket',410,150,'end']);
         people.forEach((row,i)=>{
             if (!i || y+20>810) {
                 reserve(36);
-                label(text(headings[0]),35,y,320,9,false,muted);
-                label(text(headings[1]),373,y,187,9,false,muted,'end');
+                for(const [heading,,x,w,align] of columns)
+                    label(text(paper.querySelector(heading)),x,y,w,9,false,muted,align);
                 y+=14;
             }
-            label(text(row.querySelector('strong')),35,y,330,11,true);
-            label(text(row.querySelector('bdi')),373,y,187,11,true,ink,'end');
+            for(const [,selector,x,w,align] of columns)
+                label(text(row.querySelector(selector)),x,y,w,11,true,ink,align);
             y+=20;
         });
         y+=5;

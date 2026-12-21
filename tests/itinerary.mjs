@@ -63,4 +63,15 @@ for (const stamp of ['01 Jan 27','01-Jan-2027','01/JAN/27']){
     assert(legs.every(leg=>leg.bags==='2Pc/23Kg' && leg.hand==='7kg'));
 }
 assert.equal(parseTicket(connection.replace('CAI ➜ KSL','CAI ➜ PZU')).segments[1].bags,undefined);
+const cell=(str,x,y,width=40)=>({str,transform:[1,0,0,1,x,y],width});
+const column=[cell('Passport Number',480,718,70),cell('0001234567890',170,701),cell('1234567890',402,701)];
+const sample=[{str:header+' '+first+' Non stop Boeing 737 800 Fare Details'},...column];
+assert.equal(parsePdfPage(sample).passengers[0].passport,undefined);
+assert.equal(parsePdfPage([...sample,cell('X12345678',490,685)]).passengers[0].passport,undefined);
+const withPassport=parsePdfPage([...sample,cell('00123456',490,701)]);
+assert.equal(withPassport.passengers[0].passport,'00123456');
+assert.equal(withPassport.segments[0].aircraft,'Boeing 737-800');
+assert.equal(parseTicket(tarco).segments[0].aircraft,undefined);
+assert.equal(parseTicket(header+' '+first+' Canadair (Bombardier) Regional Jet 200 Fare Details').segments[0].aircraft,'Canadair (Bombardier) Regional Jet 200');
+assert.throws(()=>combineTickets([withPassport,{...withPassport,passengers:[{...withPassport.passengers[0],passport:'X9999999'}]}]),/different itineraries/);
 console.log('Itinerary checks passed');

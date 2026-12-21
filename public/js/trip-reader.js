@@ -20,9 +20,10 @@ export function parseTicket(raw) {
         const times = rest.match(/\b(?:[01]\d|2[0-3]):[0-5]\d\b/g) || [];
         const terminals = rest.match(/\b([A-Z\d])\s+([A-Z\d])\s+(?:Economy|Business|First)/i);
         const cabin = rest.match(/\b(?:Economy|Business|First)(?: class)?\b/i)?.[0];
+        const aircraft=rest.match(/\b(?:Boeing\s*(?:737|747|757|767|777|787)(?:[ -](?:MAX\s*)?\d{1,3}[A-Z]{0,2})?|Airbus\s*A?3\d{2}(?:[ -]\d{3})?(?:neo)?|Canadair\s*\(Bombardier\)\s*Regional Jet\s*\d{3,4}|(?:Bombardier\s+)?CRJ[ -]?\d{3,4}|Embraer\s*E?\d{3}|ATR\s*(?:42|72)(?:-\d{3})?)\b/i)?.[0]?.replace(/^(Boeing 7\d7) (\d{3})/i,'$1-$2');
         const dep = dates[0] && times[0] ? dates[0][0]+' '+times[0] : '';
         const arr = dates[1] && times[1] ? dates[1][0]+' '+times[1] : '';
-        segments.push({flight,report,from,to,dep,arr,cabin,originTerminal:terminals?.[1],destinationTerminal:terminals?.[2],
+        segments.push({...(aircraft ? {aircraft} : {}),flight,report,from,to,dep,arr,cabin,originTerminal:terminals?.[1],destinationTerminal:terminals?.[2],
             airline:airlines[flight.slice(0,2)] || ''});
     }
     const allowance = text.split(/Fare Details/i)[1]?.split(/Fare Rules|Payment Receipt/i)[0] || '';
@@ -72,6 +73,21 @@ export function parsePdfPage(items) {
     const trip=parseTicket(words.map(item=>item.str).join(' '));
     const entries=words.filter(i=>i.transform);
     const x=i=>i.transform[4], y=i=>i.transform[5];
+    // Only accept a unique passport cell aligned with its exact ticket number.
+    // A missing cell must never fall back to a contact or another passenger.
+    const columns=entries.filter(i=>/^Passport (?:Number|No\.?)$/i.test(i.str.trim()));
+    if(columns.length===1){
+        const header=columns[0];
+        for(const passenger of trip.passengers){
+            const tickets=entries.filter(i=>i.str.trim()===passenger.ticket);
+            if(tickets.length!==1) continue;
+            const ticket=tickets[0];
+            const candidates=entries.filter(i=>y(i)<y(header) && Math.abs(y(i)-y(ticket))<3
+                && x(i)>=x(header)-3 && x(i)+i.width<=x(header)+header.width+3
+                && /^(?=.*\d)[A-Z0-9]{5,12}$/i.test(i.str.trim()));
+            if(candidates.length===1) passenger.passport=candidates[0].str.trim();
+        }
+    }
     const flights=entries.filter(i=>/^(?:3T|J4|SD)\s?\d{1,4}$/i.test(i.str.trim()));
     if(!flights.length || flights.length!==trip.segments.length) return trip;
     const headers=entries.filter(i=>y(i)>y(flights[0]));
@@ -115,9 +131,11 @@ export function combineTickets(tickets) {
             throw Error('different itineraries');
         for (const p of t.passengers) {
             const key = p.ticket.replace('-','');
-            if (passengers.has(key) && passengers.get(key).name !== p.name)
+            const previous=passengers.get(key);
+            if (previous && (previous.name !== p.name ||
+                (previous.passport && p.passport && previous.passport!==p.passport)))
                 throw Error('different itineraries');
-            passengers.set(key,p);
+            passengers.set(key,previous?.passport ? previous : p);
         }
     }
     return {...first,passengers:[...passengers.values()]};
