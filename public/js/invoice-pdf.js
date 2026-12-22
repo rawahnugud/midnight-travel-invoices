@@ -7,6 +7,7 @@
   const all = selector => Array.from(sheet.querySelectorAll(selector));
   const text = element => element.textContent.trim();
   const number = text(find('.invoice-print-meta dd'));
+  const statement = sheet.hasAttribute('data-statement');
   const verify = find('#verify-invoice');
   const width = 595, height = 842, scale = 3;
   const margin = 35, bottom = height - margin, usable = width - 2 * margin;
@@ -70,7 +71,7 @@
       rect(0, 0, width, height, 'white');
       y = margin;
       if (pages.length) {
-        label(number, margin, y, 300, 11, accent, 'bold', false, true);
+        label(statement ? text(find('.invoice-print-to p')) : number, margin, y, 300, 11, accent, 'bold', false, true);
         if (meta[2]) label(text(meta[2]), 345, y, 215, 11, accent, 'bold', true);
         y += 22;
       }
@@ -109,7 +110,7 @@
     }
     y += 10;
     const [size, step, pad] = {standard:[10.5,14,6], compact:[10,13,4], dense:[9.25,12,2]}[sheet.dataset.density];
-    const cells = [[42,227],[274,48],[328,108],[442,111]];
+    const cells = statement ? [[42,128],[176,121],[304,121],[432,121]] : [[42,227],[274,48],[328,108],[442,111]];
     function headings() {
       rect(margin, y, usable, 22, accent);
       all('.invoice-print-table th').forEach((el, i) =>
@@ -119,7 +120,7 @@
     const rows = all('.invoice-print-table tbody tr');
     rows.forEach((row, index) => {
       const lines = Array.from(row.cells[0].children).flatMap((el, i) =>
-        wrap(text(el), 227, i ? size - .5 : size, i ? 'normal' : 'bold').map(value => ({value, i})));
+        wrap(text(el), cells[0][1], i ? size - .5 : size, i ? 'normal' : 'bold').map(value => ({value, i})));
       const rowHeight = Math.max(1, lines.length) * step + 2 * pad;
       if (y + Math.min(rowHeight, bottom - margin - 44) + (index ? 0 : 22) > bottom) {
         page();
@@ -129,7 +130,7 @@
       for (let j = 1; j < 4; j++) label(text(row.cells[j]), cells[j][0], y, cells[j][1], size, ink, 'normal', true, true);
       for (const line of lines) {
         if (y + step > bottom) { page(); headings(); y += pad; }
-        label(line.value, 42, y, 227, line.i ? size - .5 : size, line.i ? muted : ink, line.i ? 'normal' : 'bold');
+        label(line.value, 42, y, cells[0][1], line.i ? size - .5 : size, line.i ? muted : ink, line.i ? 'normal' : 'bold');
         y += step;
       }
       y += pad;
@@ -155,7 +156,7 @@
       ctx.restore();
     } else artwork(stamp, 245, y + (block - 84) / 2, 84, 84);
     totals.forEach((tr, i) => {
-      const grand = i === totals.length - 1;
+      const grand = statement || i === totals.length - 1;
       const top = y + (block - totals.length * 23) / 2 + 23 * i;
       if (grand) rect(345, top - 3, 215, .6, '#dce1e8');
       const style = grand ? [14, accent, 'bold'] : [10, ink, 'normal'];
@@ -178,6 +179,15 @@
     }
     space(footerHeight);
     rule();
+    if (statement) {
+      footer.forEach(({value}) => {
+        y += 14;
+        label(value, margin, y, 424, 11, accent);
+      });
+      save();
+      canvas.width = canvas.height = 0;
+      return window.midnightA4Pdf(pages);
+    }
     const x = left(480, 80), top = y + 10;
     const qr = qrcode(0, 'M');
     qr.addData(verify.href);

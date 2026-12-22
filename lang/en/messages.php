@@ -1,6 +1,12 @@
 <?php
 
 return [
+    'statement' => 'Client statement',
+    'issued_invoices' => 'Issued invoices',
+    'outstanding_only' => 'Outstanding only',
+    'statement_staff' => 'Invoices issued by :name only',
+    'statement_clear' => 'No outstanding invoices.',
+    'statement_review' => 'Check the invoice list before sharing. Customers with the same name and branch are grouped together.',
     'customer_balance' => 'Customer balance',
     'total_due' => 'Total due',
     'select_balance_customer' => 'Select a customer to see their pending invoices.',

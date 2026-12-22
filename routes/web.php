@@ -31,6 +31,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
 
     Route::get('/invoices/customer-balance', CustomerBalanceController::class)->name('invoices.customer-balance');
+    Route::get('/invoices/{invoice}/statement', \App\Http\Controllers\ClientStatementController::class)
+        ->name('invoices.statement');
     Route::get('/invoices/{invoice}/print', [InvoiceController::class, 'print'])->name('invoices.print');
     Route::get('/invoices/{invoice}/payments/{payment}', [PaymentController::class, 'show'])
         ->scopeBindings()->name('invoices.payments.show');

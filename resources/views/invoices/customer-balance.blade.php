@@ -17,6 +17,13 @@
     </form>
     @if($invoices->isNotEmpty())
       <h3>{{ $customer }}</h3>
+      <div class="header-actions" style="margin-bottom:1rem">
+        @foreach($invoices->uniqueStrict('branch') as $source)
+          <a class="btn btn-outline btn-sm" href="{{ route('invoices.statement', $source) }}">
+            {{ __('messages.statement') }} · {{ $source->issuerName($business) }}
+          </a>
+        @endforeach
+      </div>
       <div class="stats-grid">
         @foreach($totals as $currency => $amount)
         <div class="stat-card"><span class="stat-label">{{ __('messages.total_due') }}</span><strong class="stat-value"><bdi>{{ $currency }} {{ number_format($amount, 2) }}</bdi></strong></div>
