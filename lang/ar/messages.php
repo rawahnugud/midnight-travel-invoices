@@ -1,6 +1,12 @@
 <?php
 
 return [
+    'statement' => 'كشف حساب العميل',
+    'issued_invoices' => 'الفواتير الصادرة',
+    'outstanding_only' => 'المستحقات فقط',
+    'statement_staff' => 'الفواتير الصادرة عن :name فقط',
+    'statement_clear' => 'لا توجد فواتير مستحقة.',
+    'statement_review' => 'راجع الفواتير قبل المشاركة. يجمع الكشف فواتير العملاء الذين يحملون الاسم نفسه في الفرع نفسه.',
     'customer_balance' => 'رصيد العميل',
     'total_due' => 'إجمالي المبلغ المستحق',
     'select_balance_customer' => 'اختر العميل لعرض فواتيره المعلّقة.',

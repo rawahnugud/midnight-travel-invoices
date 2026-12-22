@@ -25,6 +25,9 @@
       @if($isAdmin || ($user?->isStaff() && $invoice->created_by === $user->id))
       <a class="btn btn-outline btn-sm" href="{{ route('invoices.checks', ['invoice' => $invoice->id]) }}">{{ __('checks.title') }}</a>
       @endif
+      @if(!$removed && in_array($invoice->status, ['pending', 'paid'], true))
+      <a class="btn btn-outline btn-sm" href="{{ route('invoices.statement', $invoice) }}">{{ __('messages.statement') }}</a>
+      @endif
       @if($removed)
       <a href="{{ route('invoices.bin') }}" class="btn btn-outline btn-sm">{{ __('messages.recycle_bin') }}</a>
       @else
