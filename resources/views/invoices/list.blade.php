@@ -9,6 +9,7 @@
       @if($user?->isAdmin())
       <a href="{{ route('invoices.bin') }}" class="btn btn-outline btn-sm">{{ __('messages.recycle_bin') }}</a>
       @endif
+      <a href="{{ route('invoices.select-statement') }}" class="btn btn-outline btn-sm">{{ __('messages.combined_statement') }}</a>
       <a href="{{ route('invoices.customer-balance') }}" class="btn btn-outline btn-sm">{{ __('messages.customer_balance') }}</a>
       @if($user && in_array($user->role, ['admin', 'staff']))
       <a href="{{ route('invoices.create') }}" class="btn btn-primary btn-sm">{{ __('messages.new_invoice') }}</a>

@@ -12,5 +12,8 @@
   }
   if (count($items) === 0) { $items = [(object) []]; }
 @endphp
+@if(isset($tripReference))
+  <p class="alert" role="status"><bdi>PNR {{ $tripReference }}</bdi> · {{ __('messages.trip_invoice_hint') }}</p>
+@endif
 @include('invoices.editor', ['editing' => false])
 @endsection

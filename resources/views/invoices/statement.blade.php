@@ -2,7 +2,8 @@
   $details = $business->invoiceDetails($invoice->branch);
   $company = $invoice->issuerName($business);
   $density = count($statement->rows) > 12 ? 'dense' : 'compact';
-  $scope = __($outstanding ? 'messages.outstanding_only' : 'messages.issued_invoices');
+  $combined = isset($ids);
+  $scope = $combined ? __('messages.selected_invoices') : __($outstanding ? 'messages.outstanding_only' : 'messages.issued_invoices');
   $invoiceHeaderColor = optional($business)->invoice_header_color ?? $business->primary_color ?? '#85144b';
   $logoPath = $business?->invoiceLogoPath($invoice->branch);
   $logoUrl = $logoPath ? url($logoPath) : null;
@@ -38,12 +39,23 @@
 </head>
 <body class="print-body">
   <div class="print-toolbar no-print">
-    <a class="back-link" href="{{ route('invoices.show', $invoice) }}">{{ __('messages.back_to_invoice') }}</a>
+    @if($combined)
+    <form method="post" action="{{ route('invoices.select-statement') }}">
+      @csrf
+      <input type="hidden" name="recipient" value="{{ $customer }}">
+      @foreach($ids as $id)
+        <input type="hidden" name="ids[]" value="{{ $id }}">
+      @endforeach
+      <button class="btn-print" type="submit">{{ __('messages.edit_selection') }}</button>
+    </form>
+    @else
+    <a class="back-link"  href="{{ route('invoices.show', $invoice) }}">{{ __('messages.back_to_invoice') }}</a>
     <div class="filters">
       @foreach([0 => 'issued_invoices', 1 => 'outstanding_only'] as $flag => $label)
         <a href="{{ route('invoices.statement', ['invoice' => $invoice, 'outstanding' => $flag]) }}" @if($outstanding === (bool) $flag) aria-current="page" @endif>{{ __('messages.'.$label) }}</a>
       @endforeach
     </div>
+    @endif
     <div class="pdf-actions">
       <button type="button" class="btn-print" id="download-pdf" hidden
         data-error="{{ __('messages.pdf_error') }}" data-busy="{{ __('messages.pdf_busy') }}">{{ __('messages.download_pdf') }}</button>
@@ -51,7 +63,7 @@
     </div>
   </div>
   <div role="alert" class="no-print" id="pdf-error" hidden></div>
-  <p class="review no-print">{{ __('messages.statement_review') }}</p>
+  <p class="review no-print">{{ __($combined ? 'messages.review_selected' : 'messages.statement_review') }}</p>
   <div class="invoice-print invoice-sheet" data-statement data-density="{{ $density }}">
     <header class="invoice-print-header">
       <div class="invoice-print-brand">
@@ -85,7 +97,7 @@
         @if($details->tax_id)<p>{{ __('messages.tax_id') }}: {{ $details->tax_id }}</p>@endif
       </div>
       <div class="invoice-print-to">
-        <strong class="invoice-print-label">{{ __('messages.customer') }}</strong>
+        <strong class="invoice-print-label">{{ __($combined ? 'messages.recipient' : 'messages.customer') }}</strong>
         <p class="invoice-print-company"><bdi>{{ $customer }}</bdi></p>
         <p>{{ $scope }}</p>
         @if($staff)
@@ -105,7 +117,11 @@
       <tbody>
         @foreach($statement->rows as $row)
         <tr>
-          <td><bdi dir="ltr">{{ $row->number }}</bdi><small dir="ltr">{{ $row->date->format('Y-m-d') }}</small></td>
+          <td><bdi dir="ltr">{{ $row->number }}</bdi>
+            @if($combined)
+              <div dir="auto">{{ $row->customer }}</div>
+            @endif
+            <small dir="ltr">{{ $row->date->format('Y-m-d') }}</small></td>
           @foreach(['total', 'paid', 'due'] as $key)
           <td><bdi dir="ltr"><span>{{ $row->currency }}</span> {{ number_format($row->$key / 100, 2) }}</bdi></td>
           @endforeach

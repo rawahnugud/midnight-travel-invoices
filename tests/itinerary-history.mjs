@@ -20,7 +20,7 @@ for (const lang of ['en','ar']) {
         segments:[{flight:'3T202',airline:'Tarco Aviation',from:'PZU',to:'JED',dep:'10 Jan 27 08:00',arr:'10 Jan 27 10:00'}]};
     el('trip-edit').elements={reference:{value:''}};
     el('trip-edit').hidden=true;
-    el('trip-history').dataset={change:'change',list:'list',open:'open/RECORD',save:'save'};
+    el('trip-history').dataset={change:'change',list:'list',invoice:'invoice/RECORD',open:'open/RECORD',save:'save'};
     el('trip-search').elements={_token:{value:'token'}};
     el('trip-plane').content={cloneNode:()=>new Element('svg')};
     el('history-query').value='ABC123';
@@ -62,12 +62,14 @@ for (const lang of ['en','ar']) {
     assert.equal(archived,true);
     assert.equal(el('history-results').children.length,0);
     await el('history-removed').onclick();
+    assert.equal(el('history-results').querySelector('a'),undefined);
     assert.equal(el('history-results').querySelector('button'),undefined);
     select();
     await el('history-action').onclick();
     assert.equal(archived,false);
     await el('history-removed').onclick();
     approve=false;
+    assert.equal(el('history-results').querySelector('a').href,'invoice/12');
     await el('history-results').querySelector('button').onclick();
     const controls=el('legs').querySelectorAll('input');
     const dates=controls.filter(field=>field.type==='date');

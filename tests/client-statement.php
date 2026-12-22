@@ -35,3 +35,9 @@ foreach ([false, true] as $onlyDue) {
         throw new RuntimeException('Incorrect statement scope or amounts');
     }
 }
+
+$manual = new ClientStatement([$examples[0], $examples[6], $examples[4], $examples[7]], null, null, false);
+if (count($manual->rows) !== 2 || $manual->rows[1]->customer !== 'Cliént'
+    || $manual->totals !== ['USD' => 11007]) {
+    throw new RuntimeException('Manual selection lost a name or included an ineligible invoice');
+}

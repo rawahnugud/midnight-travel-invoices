@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\BankLetterController;
 use App\Http\Controllers\BusinessSettingsController;
+use App\Http\Controllers\ClientStatementController;
 use App\Http\Controllers\CustomerBalanceController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InvoiceController;
@@ -31,7 +32,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
 
     Route::get('/invoices/customer-balance', CustomerBalanceController::class)->name('invoices.customer-balance');
-    Route::get('/invoices/{invoice}/statement', \App\Http\Controllers\ClientStatementController::class)
+    Route::match(['get', 'post'], '/invoices/combined-statement', [ClientStatementController::class, 'select'])
+        ->name('invoices.select-statement');
+    Route::post('/invoices/combined-statement/preview', [ClientStatementController::class, 'preview'])
+        ->name('invoices.preview-statement');
+    Route::get('/invoices/{invoice}/statement', ClientStatementController::class)
         ->name('invoices.statement');
     Route::get('/invoices/{invoice}/print', [InvoiceController::class, 'print'])->name('invoices.print');
     Route::get('/invoices/{invoice}/payments/{payment}', [PaymentController::class, 'show'])
@@ -45,6 +50,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/itineraries', [ItineraryController::class, 'store'])->name('itineraries.store');
         Route::post('/itineraries/history/change', [ItineraryController::class, 'changeHistory'])->name('itineraries.change');
         Route::post('/itineraries/history', [ItineraryController::class, 'history'])->name('itineraries.history');
+        Route::get('/itineraries/{id}/invoice', [ItineraryController::class, 'invoice'])->whereNumber('id')->name('itineraries.invoice');
         Route::get('/itineraries/{id}', [ItineraryController::class, 'show'])->whereNumber('id')->name('itineraries.show');
         Route::get('/invoice-checks', \App\Http\Controllers\InvoiceCheckController::class)->name('invoices.checks');
         Route::post('/invoices/{invoice}/payments', [PaymentController::class, 'store'])
