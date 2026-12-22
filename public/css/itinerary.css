@@ -122,6 +122,12 @@ html[lang=en] #trip-paper .trip-labels small,html[lang=en] #trip-paper .trip-sto
 #trip-search,.history-line {display:flex;align-items:center;gap:12px;justify-content:space-between;margin-top:12px}
 #trip-search input {min-width:0}
 .history-line {padding-top:10px;border-top:1px solid #e3e6ed;overflow-wrap:anywhere}
+#trip-tool .history-actions {display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+@media(max-width:600px) {
+  #trip-tool .history-line {flex-wrap:wrap}
+  #trip-tool .history-line .history-item {flex-basis:100%}
+  #trip-tool .history-actions {padding-inline-start:28px}
+}
 .history-line small {display:block;color:#536277}
 #trip-history button {flex-shrink:0}
 

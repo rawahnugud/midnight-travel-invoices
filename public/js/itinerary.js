@@ -538,7 +538,11 @@ async function listHistory(more=false) {
             add(summary,'strong',item.pnr+' · '+item.names).dir='auto';
             add(summary,'small',item.updated_at+' · '+item.username).dir='ltr';
             if(removed) continue;
-            const button=add(line,'button',tr('Open','فتح'),'btn');
+            const actions=add(line,'div','','history-actions');
+            const issue=add(actions,'a',tr('Create invoice','إنشاء فاتورة'),'btn btn-outline');
+            issue.href=historyPanel.dataset.invoice.replace('RECORD',item.id);
+            issue.onclick=()=>editor.hidden || confirm(tr('Leave the current itinerary draft?', 'مغادرة مسودة برنامج السفر الحالية؟'));
+            const button=add(actions,'button',tr('Open','فتح'),'btn');
             button.type='button';
             button.onclick=async()=>{
                 if (!editor.hidden && !confirm(tr('Replace this draft?','استبدال المسودة الحالية؟'))) return;

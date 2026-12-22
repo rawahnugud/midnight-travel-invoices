@@ -1,6 +1,21 @@
 <?php
 
 return [
+    'flight_ticket' => 'Flight ticket',
+    'trip_invoice_hint' => 'Check for an existing invoice for this booking. Confirm who to bill, the currency and the price per passenger before saving.',
+    'combined_statement' => 'Combined statement',
+    'recipient' => 'Finance office or recipient',
+    'selected_invoices' => 'Selected invoices',
+    'edit_selection' => 'Edit selection',
+    'preview_statement' => 'Preview statement',
+    'clear_selection' => 'Clear selection',
+    'statement_search' => 'Search by invoice number or customer',
+    'select_help' => 'Select up to 200 issued invoices from one branch. Search again to add other names.',
+    'statement_invalid' => 'Some invoices are unavailable or belong to another branch. Review your selection.',
+    'review_selected' => 'Check that this office is authorised to receive every invoice listed below.',
+    'show_selected' => 'Show selected only',
+    'statement_no_matches' => 'No matching invoices.',
+    'branch_hint' => 'Select a branch by choosing your first invoice.',
     'statement' => 'Client statement',
     'issued_invoices' => 'Issued invoices',
     'outstanding_only' => 'Outstanding only',

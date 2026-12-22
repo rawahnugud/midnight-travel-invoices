@@ -2,7 +2,7 @@
 @section('title', $pageTitle)
 @section('content')
 @php($ar = app()->getLocale() === 'ar')
-<link rel="stylesheet" href="{{ asset('css/itinerary.css').'?v=13' }}">
+<link rel="stylesheet" href="{{ asset('css/itinerary.css').'?v=14' }}">
 <div id="trip-tool">
   <section class="trip-panel">
     <h2>{{ $ar ? 'تحويل التذكرة إلى برنامج سفر' : 'Create a travel itinerary' }}</h2>
@@ -13,6 +13,7 @@
     <button type="button" class="btn" id="manual">{{ $ar ? 'إدخال يدوي' : 'Enter manually' }}</button>
   </section>
   <details id="trip-history" class="trip-panel" data-change="{{ route('itineraries.change') }}" data-list="{{ route('itineraries.history') }}"
+      data-invoice="{{ route('itineraries.invoice', ['id' => 'RECORD']) }}"
       data-open="{{ route('itineraries.show', ['id' => 'RECORD']) }}" data-save="{{ route('itineraries.store') }}">
     <summary>{{ $ar ? 'سجل برامج السفر' : 'Itinerary history' }}</summary>
     <form id="trip-search" method="post" action="{{ route('itineraries.history') }}" autocomplete="off">
@@ -83,5 +84,5 @@
 </div>
 <script src="{{ asset('js/a4-pdf.js') }}?v=1"></script>
 <script src="{{ asset('js/itinerary-pdf.js') }}?v=3"></script>
-<script type="module" src="{{ asset('js/itinerary.js').'?v=17' }}"></script>
+<script type="module" src="{{ asset('js/itinerary.js').'?v=18' }}"></script>
 @endsection

@@ -102,12 +102,28 @@ class ItineraryController extends Controller
             ->header('Cache-Control', 'private, no-store');
     }
 
-    public function show(Request $request, int $id)
+    private function savedTrip(Request $request, int $id): array
     {
         $row = $this->visible($request)->where('s.id', $id)->first();
         abort_unless($row, 404);
 
-        return response()->json(json_decode(Crypt::decryptString($row->details), true, 16, JSON_THROW_ON_ERROR))
+        return json_decode(Crypt::decryptString($row->details), true, 16, JSON_THROW_ON_ERROR);
+    }
+
+    public function invoice(Request $request, int $id)
+    {
+        $trip = $this->savedTrip($request, $id);
+        $invoice = \App\Support\ItineraryInvoice::draft(
+            $trip, now()->format('Y-m-d'), \App\Models\BusinessSetting::get()->default_currency ?? 'USD',
+            __('messages.flight_ticket')
+        );
+        return response()->view('invoices.new', ['invoice' => $invoice, 'tripReference' => $trip['pnr']])
+            ->header('Cache-Control', 'private, no-store');
+    }
+
+    public function show(Request $request, int $id)
+    {
+        return response()->json($this->savedTrip($request, $id))
             ->header('Cache-Control', 'private, no-store');
     }
 
