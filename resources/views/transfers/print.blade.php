@@ -29,13 +29,25 @@
     #state { margin-inline-start:auto; font-size:13px; color:#485365 }
     #warning a { display:inline-block }
     #warning { width:100%; color:#912744 }
-    #pages img { display:block; width:100%; height:auto }
-    #pages > div { position:relative; width:100%; max-width:210mm; margin:0 auto 12px; box-shadow:0 4px 15px #2221 }
+    #documents { max-width:210mm; margin:0 auto 14px; padding:14px 16px; min-width:0; border:1px solid #e2dce0; border-radius:10px; background:white; font:14px/1.5 system-ui,sans-serif }
+    #documents button { background:white; color:var(--ink); font:inherit; font-weight:600; padding:7px 12px; border:1px solid #dfd4db; border-radius:7px; cursor:pointer }
+    #documents button:disabled { opacity:.4; cursor:default }
+    #documents small { color:#526071; display:block; margin-top:6px }
+    #documents output { color:var(--ink); font-weight:600; margin-inline-start:10px }
+    #documents ol { margin:0; padding-inline-start:22px }
+    #documents li { border-top:1px solid #eee; margin-top:10px; padding-top:10px }
+    #documents li div { display:flex; gap:6px; align-items:center; flex-wrap:wrap }
+    #documents bdi { flex:1 1 150px; overflow-wrap:anywhere }
+    #file-error { color:#942034 }
+    .sheets img { display:block; width:100%; height:auto }
+    .sheets > div { position:relative; width:100%; max-width:210mm; margin:0 auto 12px; box-shadow:0 4px 15px #2221 }
     @page bankSheet { size:A4; margin:0 }
     @media print {
-      #pages > div { page:bankSheet; width:210mm; height:296.5mm; margin:0; box-shadow:none; break-after:page }
-      #pages img { height:100% }
-      #pages > div:last-child { break-after:auto }
+      #documents { display:none }
+      #attachments:not(:empty) { break-before:page }
+      .sheets > div { page:bankSheet; width:210mm; height:296.5mm; margin:0; box-shadow:none; break-after:page }
+      .sheets img { height:100% }
+      .sheets > div:last-child { break-after:auto }
     }
   </style>
 </head>
@@ -69,7 +81,20 @@
   <span role="status" id="state">{{ __('letters.busy') }}</span>
   <div id="warning" role="alert" hidden><span></span> <a href="{{ route('letters.signature') }}">{{ __('letters.signature') }}</a></div>
 </nav>
-<div id="pages"></div>
+<fieldset id="documents" hidden
+  data-up="{{ __('letters.up') }}" data-down="{{ __('letters.down') }}" data-remove="{{ __('letters.remove_file') }}"
+  data-pages="{{ __('letters.attach_pages') }}" data-busy="{{ __('letters.preparing') }}" data-combined="{{ __('letters.combined') }}"
+  data-reader="{{ asset('js/ticket-reader-v1/pdf.js') }}">
+  <button type="button" id="add-files">＋ {{ __('letters.attach') }}</button>
+  <input type="file" id="files" multiple accept=".pdf,.jpg,.jpeg,.png,.webp" hidden>
+  <output id="file-count"></output>
+  <small>{{ __('letters.attach_limits') }}</small>
+  <small>{{ __('letters.attach_help') }}</small>
+  <div id="file-error" role="alert" hidden>{{ __('letters.attach_error') }}</div>
+  <ol></ol>
+</fieldset>
+<div id="pages" class="sheets"></div>
+<div id="attachments" class="sheets"></div>
 <article>
   <p class="opening" lang="ar">بسم الله الرحمن الرحيم</p>
   <p><strong>{{ __('letters.date') }}:</strong> <bdi>{{ \Carbon\Carbon::parse($data['date'])->format('d/m/Y') }}</bdi></p>
@@ -101,6 +126,6 @@
   @endif
   <footer><p>{{ $general ? ($data['closing'] ?? '') : __('letters.closing') }}</p><strong>{{ $data['signer'] }}</strong><br><span>{{ $data['role'] }}</span></footer>
 </article>
-<script src="{{ asset('js/a4-pdf.js') }}?v=4"></script>
-<script src="{{ asset('js/bank-letter.js') }}?v=6"></script>
+<script src="{{ asset('js/a4-pdf.js') }}?v=5"></script>
+<script src="{{ asset('js/bank-letter.js') }}?v=7"></script>
 </body></html>

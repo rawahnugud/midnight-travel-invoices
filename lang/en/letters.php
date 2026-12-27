@@ -1,6 +1,16 @@
 <?php
 
 return [
+    'attach' => 'Add documents',
+    'attach_limits' => 'PDF, JPG, PNG or WebP · 20 MB and 15 pages total',
+    'attach_help' => 'Attachments follow the letter as A4 images. Review them below before sharing. Files stay in this tab and are cleared on reload.',
+    'attach_pages' => 'Attachment pages',
+    'up' => 'Move up',
+    'down' => 'Move down',
+    'remove_file' => 'Remove',
+    'preparing' => 'Preparing documents…',
+    'attach_error' => 'Could not add this selection. Check file types and limits, and use readable, unlocked PDFs.',
+    'combined' => 'Download combined PDF',
     'menu' => 'Letters',
     'signature' => 'Letter signature',
     'signature_desc' => 'Save your own signature for bank and general letters.',

@@ -220,7 +220,133 @@
     return output;
   }
 
+  // Only keep locally rendered pages. Never send originals with the signature request.
+  const panel = byId('documents'), picker = byId('files'), list = panel.querySelector('ol');
+  const info = panel.dataset, count = byId('file-count'), fileError = byId('file-error');
+  const groups = [], downloadLabel = download.textContent;
+  const scans = () => groups.flatMap(group => group.pages);
+  function discard(group) {
+    for (const page of group.pages) URL.revokeObjectURL(page.url);
+  }
+  function showFiles() {
+    list.replaceChildren();
+    const sheets = [];
+    groups.forEach((group,index) => {
+      const li = document.createElement('li'), row = document.createElement('div');
+      const name = document.createElement('bdi');
+      name.textContent = group.name + ' (' + group.pages.length + ')';
+      row.append(name);
+      function button(title,label,disabled,action) {
+        const el = document.createElement('button');
+        el.type = 'button';
+        el.textContent = label;
+        el.title = title;
+        el.setAttribute('aria-label',title+' '+group.name);
+        el.disabled = disabled;
+        el.onclick = () => { action(); showFiles(); };
+        row.append(el);
+      }
+      function move(to) {
+        groups.splice(index,1);
+        groups.splice(to,0,group);
+      }
+      button(info.up,'↑',index===0,()=>move(index-1));
+      button(info.down,'↓',index===groups.length-1,()=>move(index+1));
+      button(info.remove,info.remove,false,()=>discard(groups.splice(index,1)[0]));
+      li.append(row);
+      list.append(li);
+      sheets.push(...group.pages.map(page=>page.sheet));
+    });
+    byId('attachments').replaceChildren(...sheets);
+    count.textContent = sheets.length ? info.pages+' · '+sheets.length : '';
+    download.textContent = sheets.length ? info.combined : downloadLabel;
+  }
+
+  async function readFile(file,group,remaining) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 595*3;
+    canvas.height = 842*3;
+    const ctx = canvas.getContext('2d',{alpha:false});
+    async function addPage(w,h,draw) {
+      if (!(w>0 && h>0)) throw Error('Invalid page');
+      const ratio = Math.min((canvas.width-90)/w,(canvas.height-90)/h);
+      const x = (canvas.width-w*ratio)/2, y = (canvas.height-h*ratio)/2;
+      ctx.fillStyle = 'white';
+      ctx.fillRect(0,0,canvas.width,canvas.height);
+      await draw(ratio,x,y);
+      const blob = await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.94));
+      if (blob?.type !== 'image/jpeg') throw Error('Encoding failed');
+      const url = URL.createObjectURL(blob), sheet = document.createElement('div');
+      const img = new Image();
+      img.alt = file.name+' · '+(group.pages.length+1);
+      img.src = url;
+      sheet.append(img);
+      group.pages.push({blob,url,sheet});
+      await img.decode();
+    }
+    try {
+      if (!remaining || !file.size) throw Error('Invalid selection');
+      if (/\.pdf$/i.test(file.name)) {
+        const pdf = await import(new URL(info.reader,location.href).href);
+        pdf.GlobalWorkerOptions.workerSrc = new URL('pdf.worker.js',new URL(info.reader,location.href)).href;
+        const task = pdf.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,stopAtErrors:true});
+        try {
+          const doc = await task.promise;
+          if (!doc.numPages || doc.numPages>remaining) throw Error('Page limit');
+          for (let i=1; i<=doc.numPages; i++) {
+            const page = await doc.getPage(i);
+            const view = page.getViewport({scale:1});
+            await addPage(view.width,view.height,(scale,x,y)=>page.render({
+              canvasContext:ctx,viewport:page.getViewport({scale}),transform:[1,0,0,1,x,y],
+              background:'white',intent:'print'
+            }).promise);
+            page.cleanup();
+          }
+        } finally { await task.destroy(); }
+      } else {
+        if (!/\.(jpe?g|png|webp)$/i.test(file.name) || !/^image\/(jpeg|png|webp)$/.test(file.type)) throw Error('Unsupported image');
+        const img = await createImageBitmap(file);
+        try {
+          ctx.imageSmoothingQuality = 'high';
+          await addPage(img.width,img.height,(ratio,x,y)=>ctx.drawImage(img,x,y,img.width*ratio,img.height*ratio));
+        } finally { img.close(); }
+      }
+    } finally { canvas.width = canvas.height = 0; }
+  }
+
+  byId('add-files').onclick = () => picker.click();
+  picker.onchange = async () => {
+    const files = Array.from(picker.files);
+    picker.value = '';
+    if (!files.length) return;
+    panel.disabled = tools.inert = true;
+    download.disabled = true;
+    count.textContent = info.busy;
+    fileError.hidden = true;
+    const batch = [];
+    try {
+      let remaining = 15-scans().length;
+      if (files.length>remaining || groups.concat(files).reduce((sum,f)=>sum+f.size,0)>20*1024*1024) throw Error('Limit');
+      for (const file of files) {
+        const group = {name:file.name,size:file.size,pages:[]};
+        batch.push(group);
+        await readFile(file,group,remaining);
+        remaining -= group.pages.length;
+      }
+      groups.push(...batch);
+    } catch {
+      batch.forEach(discard);
+      fileError.hidden = false;
+    } finally {
+      showFiles();
+      panel.disabled = tools.inert = false;
+      download.disabled = !rendered.length;
+    }
+  };
+  panel.hidden = false;
+
   async function refresh(action) {
+    panel.disabled = true;
     for (const el of tools.querySelectorAll('button,select')) el.disabled = true;
     warning.hidden = true;
     pages.replaceChildren();
@@ -289,7 +415,7 @@
             : ' — For sharper print, upload a higher-resolution original in business settings.';
         }
       }
-      sign.disabled = download.disabled = !rendered.length;
+      panel.disabled = sign.disabled = download.disabled = !rendered.length;
     }
   }
   function filename() {
@@ -333,6 +459,7 @@
   document.title = filename().slice(0,-4);
   download.onclick = async () => {
     const original = download.textContent;
+    panel.disabled = true;
     download.textContent = data.busy;
     const controls = tools.querySelectorAll('button,select');
     controls.forEach(el=>el.disabled=true);
@@ -352,9 +479,12 @@
         canvas.height = stamp.height;
         seal = {...placement, width:stamp.width, height:stamp.height, bytes:await compressPage(stamp,canvas)};
       }
+      canvas.width = canvas.height = 0;
+      const attachments = [];
+      for (const page of scans()) attachments.push(new Uint8Array(await page.blob.arrayBuffer()));
       const link = document.createElement('a');
       link.download = filename();
-      link.href = URL.createObjectURL(window.midnightA4Pdf(bytes,null,{scale,lossless,seal}));
+      link.href = URL.createObjectURL(window.midnightA4Pdf(bytes,null,{scale,lossless,seal,attachments}));
       document.body.append(link);
       link.click();
       link.remove();
@@ -364,6 +494,7 @@
       warning.hidden = false;
     } finally {
       canvas.width = canvas.height = 0;
+      panel.disabled = false;
       download.textContent = original;
       controls.forEach(el=>el.disabled=false);
     }
