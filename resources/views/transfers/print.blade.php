@@ -102,5 +102,5 @@
   <footer><p>{{ $general ? ($data['closing'] ?? '') : __('letters.closing') }}</p><strong>{{ $data['signer'] }}</strong><br><span>{{ $data['role'] }}</span></footer>
 </article>
 <script src="{{ asset('js/a4-pdf.js') }}?v=4"></script>
-<script src="{{ asset('js/bank-letter.js') }}?v=5"></script>
+<script src="{{ asset('js/bank-letter.js') }}?v=6"></script>
 </body></html>
