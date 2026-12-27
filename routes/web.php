@@ -43,6 +43,15 @@ Route::middleware('auth')->group(function () {
     Route::get('/invoices/{invoice}/payments/{payment}', [PaymentController::class, 'show'])
         ->scopeBindings()->name('invoices.payments.show');
     Route::middleware('role:admin,staff')->group(function () {
+        Route::get('/bank-letters/{letter}/copy', [BankLetterController::class, 'copy'])->name('letters.copy');
+        Route::get('/bank-letters/{letter}/print', [BankLetterController::class, 'print'])->name('letters.print');
+        Route::get('/bank-letters', [BankLetterController::class, 'index'])->name('letters.index');
+        Route::get('/letters/general/create', [BankLetterController::class, 'general'])->name('letters.general');
+        Route::get('/bank-letters/create', [BankLetterController::class, 'create'])->name('letters.create');
+        Route::post('/bank-letters', [BankLetterController::class, 'store'])->name('letters.store');
+        Route::get('/bank-letters/{letter}/edit', [BankLetterController::class, 'edit'])->name('letters.edit');
+        Route::put('/bank-letters/{letter}', [BankLetterController::class, 'update'])->name('letters.update');
+
         Route::get('/departures', [ItineraryController::class, 'departures'])->name('departures.index');
         Route::post('/departures/{id}', [ItineraryController::class, 'followUp'])->whereNumber('id')->name('departures.check');
         Route::get('/itineraries', fn () => view('itinerary', [
@@ -68,14 +77,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/settings/bank-signature', [BankSignatureController::class, 'update'])->name('letters.signature.update');
         Route::delete('/settings/bank-signature', [BankSignatureController::class, 'destroy'])->name('letters.signature.remove');
         Route::post('/bank-letters/{letter}/signature', [BankSignatureController::class, 'apply'])->name('letters.signature.apply');
-        Route::get('/bank-letters/{letter}/copy', [BankLetterController::class, 'copy'])->name('letters.copy');
-        Route::get('/bank-letters/{letter}/print', [BankLetterController::class, 'print'])->name('letters.print');
-        Route::get('/bank-letters', [BankLetterController::class, 'index'])->name('letters.index');
-        Route::get('/letters/general/create', [BankLetterController::class, 'general'])->name('letters.general');
-        Route::get('/bank-letters/create', [BankLetterController::class, 'create'])->name('letters.create');
-        Route::post('/bank-letters', [BankLetterController::class, 'store'])->name('letters.store');
-        Route::get('/bank-letters/{letter}/edit', [BankLetterController::class, 'edit'])->name('letters.edit');
-        Route::put('/bank-letters/{letter}', [BankLetterController::class, 'update'])->name('letters.update');
+        Route::put('/letters/access/{member}', [BankLetterController::class, 'access'])->name('letters.access');
         Route::post('/invoices/{invoice}/payments/{payment}/reverse', [PaymentController::class, 'reverse'])
             ->scopeBindings()->name('invoices.payments.reverse');
         Route::post('/invoices/{invoice}/cancel', [InvoiceController::class, 'cancel'])->name('invoices.cancel');

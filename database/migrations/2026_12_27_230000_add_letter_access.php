@@ -1,0 +1,27 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration {
+    public function up(): void
+    {
+        Schema::table('users', function (Blueprint $table) {
+            $table->string('letter_access', 12)->default('off');
+        });
+        Schema::table('bank_letters', function (Blueprint $table) {
+            // Earlier letters have no known author and stay admin-only.
+            $table->unsignedBigInteger('created_by')->nullable()->index();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::table('bank_letters', function (Blueprint $table) {
+            $table->dropIndex(['created_by']);
+            $table->dropColumn('created_by');
+        });
+        Schema::table('users', fn (Blueprint $table) => $table->dropColumn('letter_access'));
+    }
+};

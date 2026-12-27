@@ -25,6 +25,8 @@
     nav { flex-wrap:wrap; gap:8px; font:14px system-ui,sans-serif }
     nav a, nav button, nav select { padding:.65rem .8rem; font:inherit; border:1px solid #ddd; background:white; border-radius:8px; color:#611538; cursor:pointer }
     nav button:disabled { opacity:.55; cursor:wait }
+    .return-links { justify-content:space-between; padding-bottom:0 }
+    .return-links a { background:none; border:none; padding:0; text-decoration:none; font-weight:600; color:var(--ink) }
     #download { background:var(--ink); color:white; font-weight:bold }
     #state { margin-inline-start:auto; font-size:13px; color:#485365 }
     #warning a { display:inline-block }
@@ -52,12 +54,18 @@
   </style>
 </head>
 <body style="--ink:{{ $business->primary_color ?: '#85144b' }}">
+<nav class="return-links">
+  <a href="{{ route('letters.index') }}"><span aria-hidden="true">{{ $data['language'] === 'ar' ? '→' : '←' }}</span> {{ __('letters.back') }}</a>
+  <a href="{{ route('dashboard') }}">{{ __('messages.nav_dashboard') }}</a>
+</nav>
 <nav id="tools"
+     @if(auth()->user()->isAdmin())
      data-url="{{ route('letters.signature.apply',$letter) }}" data-token="{{ csrf_token() }}" data-revision="{{ $letter->revision }}"
      data-stamp="{{ $business->stamp_url }}" data-stamp-error="{{ __('letters.stamp_error') }}"
      data-apply-stamp="{{ __('letters.stamp') }}" data-remove-stamp="{{ __('letters.unstamp') }}"
      data-confirm="{{ $general ? __('letters.confirm_general', ['name'=>$data['signer'], 'recipient'=>$data['recipient']]) : __('letters.confirm_sign', ['name'=>$data['signer'], 'amount'=>\App\Support\TransferAmount::display($total)]) }}"
      data-add="{{ __('letters.sign') }}" data-remove="{{ __('letters.unsign') }}"
+     @endif
      data-signed="{{ __('letters.signed') }}" data-unsigned="{{ __('letters.unsigned') }}"
      data-error="{{ __('letters.failed') }}" data-conflict="{{ __('letters.changed') }}" data-missing="{{ __('letters.missing') }}"
      data-logo="{{ $business->logo_path ? url($business->logo_path) : '' }}" data-company="{{ $business->company_name }}"
@@ -70,16 +78,18 @@
     <option value="branded">{{ __('letters.branded') }}</option>
     <option value="paper">{{ __('letters.paper') }}</option>
   </select>
+  @if(auth()->user()->isAdmin())
   <button type="button" id="sign" hidden>{{ __('letters.sign') }}</button>
   @if($business->stamp_url)
     <button type="button" id="stamp" hidden aria-pressed="false">{{ __('letters.stamp') }}</button>
   @else
     <a href="{{ route('settings.business.edit') }}">{{ __('letters.setup_stamp') }}</a>
   @endif
+  @endif
   <button type="button" id="download" hidden>{{ __('letters.pdf') }}</button>
   <button type="button" onclick="window.print()">{{ __('messages.print') }}</button>
   <span role="status" id="state">{{ __('letters.busy') }}</span>
-  <div id="warning" role="alert" hidden><span></span> <a href="{{ route('letters.signature') }}">{{ __('letters.signature') }}</a></div>
+  <div id="warning" role="alert" hidden><span></span> @if(auth()->user()->isAdmin())<a href="{{ route('letters.signature') }}">{{ __('letters.signature') }}</a>@endif</div>
 </nav>
 <fieldset id="documents" hidden
   data-up="{{ __('letters.up') }}" data-down="{{ __('letters.down') }}" data-remove="{{ __('letters.remove_file') }}"
@@ -127,5 +137,5 @@
   <footer><p>{{ $general ? ($data['closing'] ?? '') : __('letters.closing') }}</p><strong>{{ $data['signer'] }}</strong><br><span>{{ $data['role'] }}</span></footer>
 </article>
 <script src="{{ asset('js/a4-pdf.js') }}?v=5"></script>
-<script src="{{ asset('js/bank-letter.js') }}?v=7"></script>
+<script src="{{ asset('js/bank-letter.js') }}?v=8"></script>
 </body></html>

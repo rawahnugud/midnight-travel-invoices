@@ -3,19 +3,68 @@
 namespace App\Http\Controllers;
 
 use App\Models\BankLetter;
+use App\Models\User;
 use App\Support\TransferAmount;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 
 class BankLetterController extends Controller
 {
-    public function index()
+    public function access(Request $request, User $member)
     {
-        return view('transfers.index', ['letters' => BankLetter::latest('updated_at')->orderByDesc('id')->paginate(20)]);
+        abort_unless($request->user()->isAdmin() && $member->isStaff(), 403);
+        $member->letter_access = $request->validate(['access' => 'required|in:off,general,bank,both'])['access'];
+        $member->save();
+
+        return redirect()->route('letters.index')->with('access_saved', $member->username);
+    }
+
+    private function checkLetter(BankLetter $letter): void
+    {
+        $actor = auth()->user();
+        abort_unless($actor->isAdmin() || (
+            (int) $letter->created_by === (int) $actor->id &&
+            $actor->allowsLetters($letter->details['type'] ?? 'bank')
+        ), 403);
+    }
+
+    public function index(Request $request)
+    {
+        $actor = $request->user();
+        abort_unless($actor->allowsLetters(), 403);
+        $staff = $actor->isAdmin() ? User::where('role', 'staff')->orderBy('username')->get() : collect();
+        $query = BankLetter::query();
+        if (!$actor->isAdmin()) {
+            $query->where('created_by', $actor->id);
+        }
+        $filter = $request->validate([
+            'kind' => 'nullable|in:general,bank',
+            'q' => 'nullable|string|max:150',
+        ]);
+        $kind = $filter['kind'] ?? null;
+        if (!$actor->allowsLetters('bank')) $kind = 'general';
+        if (!$actor->allowsLetters('general')) $kind = 'bank';
+        if ($kind === 'general') $query->where('details->type', 'general');
+        if ($kind === 'bank') $query->where(fn ($q) => $q->whereNull('details->type')->orWhere('details->type', 'bank'));
+        $search = trim($filter['q'] ?? '');
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                foreach (['recipient','bank','subject','reference'] as $field) {
+                    $q->orWhere('details->'.$field, 'like', '%'.$search.'%');
+                }
+                if (preg_match('/^#?([0-9]+)$/', $search, $match)) $q->orWhere('id', $match[1]);
+            });
+        }
+        $letters = $query->latest('updated_at')->orderByDesc('id')->paginate(20)->withQueryString();
+        $authors = $actor->isAdmin()
+            ? User::withTrashed()->whereIn('id', $letters->pluck('created_by'))->pluck('username','id') : collect();
+
+        return view('transfers.index', compact('actor','staff','letters','authors','kind','search'));
     }
 
     public function create()
     {
+        abort_unless(auth()->user()->allowsLetters('bank'), 403);
         $defaults = config('bank_letters');
         $data = $defaults[app()->getLocale()] ?? $defaults['en'];
         return view('transfers.form', ['letter' => new BankLetter(), 'data' => $data, 'defaults' => $defaults]);
@@ -23,6 +72,7 @@ class BankLetterController extends Controller
 
     public function general()
     {
+        abort_unless(auth()->user()->allowsLetters('general'), 403);
         return $this->generalForm(new BankLetter(), ['date' => today()->toDateString()]);
     }
 
@@ -41,6 +91,7 @@ class BankLetterController extends Controller
 
     public function edit(BankLetter $letter)
     {
+        $this->checkLetter($letter);
         if (($letter->details['type'] ?? 'bank') === 'general') {
             return $this->generalForm($letter, $letter->details);
         }
@@ -49,6 +100,7 @@ class BankLetterController extends Controller
 
     public function copy(BankLetter $letter)
     {
+        $this->checkLetter($letter);
         if (($letter->details['type'] ?? 'bank') === 'general') {
             return $this->generalForm(new BankLetter(), array_merge($letter->details, ['date' => today()->toDateString()]));
         }
@@ -91,13 +143,17 @@ class BankLetterController extends Controller
 
     public function store(Request $request)
     {
+        abort_unless($request->user()->allowsLetters($request->input('type') === 'general' ? 'general' : 'bank'), 403);
         $data = $request->validate($this->rules($request->input('action') === 'print', $request->input('type') === 'general'));
-        $letter = BankLetter::create(['details' => $data]);
+        $letter = new BankLetter(['details' => $data]);
+        $letter->created_by = $request->user()->id;
+        $letter->save();
         return $this->saved($request, $letter);
     }
 
     public function update(Request $request, BankLetter $letter)
     {
+        $this->checkLetter($letter);
         $revision = $request->validate(['revision' => 'required|integer|min:1'])['revision'];
         $data = $request->validate($this->rules($request->input('action') === 'print', ($letter->details['type'] ?? 'bank') === 'general'));
         $updated = BankLetter::whereKey($letter->id)->where('revision', $revision)
@@ -114,6 +170,7 @@ class BankLetterController extends Controller
 
     public function print(BankLetter $letter)
     {
+        $this->checkLetter($letter);
         $data = $letter->details;
         $general = ($data['type'] ?? 'bank') === 'general';
         $validator = Validator::make($data, $this->rules(true, $general));
