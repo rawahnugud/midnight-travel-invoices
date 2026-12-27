@@ -29,11 +29,13 @@
     #state { margin-inline-start:auto; font-size:13px; color:#485365 }
     #warning a { display:inline-block }
     #warning { width:100%; color:#912744 }
-    #pages img { display:block; width:100%; max-width:210mm; margin:0 auto 12px; box-shadow:0 4px 15px #2221 }
+    #pages img { display:block; width:100%; height:auto }
+    #pages > div { position:relative; width:100%; max-width:210mm; margin:0 auto 12px; box-shadow:0 4px 15px #2221 }
     @page bankSheet { size:A4; margin:0 }
     @media print {
-      #pages img { page:bankSheet; width:210mm; height:296.5mm; margin:0; box-shadow:none; break-after:page }
-      #pages img:last-child { break-after:auto }
+      #pages > div { page:bankSheet; width:210mm; height:296.5mm; margin:0; box-shadow:none; break-after:page }
+      #pages img { height:100% }
+      #pages > div:last-child { break-after:auto }
     }
   </style>
 </head>
@@ -99,6 +101,6 @@
   @endif
   <footer><p>{{ $general ? ($data['closing'] ?? '') : __('letters.closing') }}</p><strong>{{ $data['signer'] }}</strong><br><span>{{ $data['role'] }}</span></footer>
 </article>
-<script src="{{ asset('js/a4-pdf.js') }}?v=2"></script>
-<script src="{{ asset('js/bank-letter.js') }}?v=3"></script>
+<script src="{{ asset('js/a4-pdf.js') }}?v=3"></script>
+<script src="{{ asset('js/bank-letter.js') }}?v=4"></script>
 </body></html>
