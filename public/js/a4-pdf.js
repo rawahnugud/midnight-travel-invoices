@@ -1,6 +1,7 @@
-// A4 pages with one JPEG stream each and an optional invoice verification link.
-window.midnightA4Pdf = function (pages, link) {
-  const width = 595, height = 842, scale = 3;
+// A4 pages with one JPEG or deflated RGB stream each and an optional invoice verification link.
+window.midnightA4Pdf = function (pages, link, {scale = 3, lossless = false} = {}) {
+  const width = 595, height = 842;
+  const filter = lossless ? '/FlateDecode' : '/DCTDecode';
   const chunks = [], offsets = [0];
   let offset = 0;
   function write(data) {
@@ -33,7 +34,7 @@ window.midnightA4Pdf = function (pages, link) {
     object(id + 1, '<< /Length ' + draw.length + ' >>\nstream\n' + draw + 'endstream');
     offsets[id + 2] = offset;
     write((id + 2) + ' 0 obj\n<< /Type /XObject /Subtype /Image /Width ' + width * scale +
-      ' /Height ' + height * scale + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' +
+      ' /Height ' + height * scale + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter ' + filter + ' /Length ' +
       image.length + ' >>\nstream\n');
     write(image);
     write('\nendstream\nendobj\n');
