@@ -53,6 +53,9 @@ class UserController extends Controller
             $validated['password'] = Hash::make($validated['password']);
         }
 
+        if ($user->role !== $validated['role']) {
+            $user->letter_access = 'off';
+        }
         $user->update($validated);
 
         $msg = __('messages.user_updated');

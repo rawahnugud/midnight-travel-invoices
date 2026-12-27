@@ -400,7 +400,7 @@
       article.hidden = false;
     } finally {
       byId('state').textContent = signature ? data.signed : data.unsigned;
-      sign.textContent = signature ? data.remove : data.add;
+      if (sign) sign.textContent = signature ? data.remove : data.add;
       for (const el of tools.querySelectorAll('button,select')) el.disabled = false;
       if (stampButton) {
         stampButton.textContent = stamp ? data.removeStamp : data.applyStamp;
@@ -415,7 +415,8 @@
             : ' — For sharper print, upload a higher-resolution original in business settings.';
         }
       }
-      panel.disabled = sign.disabled = download.disabled = !rendered.length;
+      if (sign) sign.disabled = !rendered.length;
+      panel.disabled = download.disabled = !rendered.length;
     }
   }
   function filename() {
@@ -499,7 +500,7 @@
       controls.forEach(el=>el.disabled=false);
     }
   };
-  sign.onclick = () => {
+  if (sign) sign.onclick = () => {
     if (signature) refresh('unsign');
     else if (confirm(data.confirm)) refresh('sign');
   };
@@ -511,6 +512,7 @@
   window.addEventListener('pageshow', event => {
     if (event.persisted) location.reload();
   });
-  mode.hidden = sign.hidden = download.hidden = false;
+  if (sign) sign.hidden = false;
+  mode.hidden = download.hidden = false;
   refresh();
 })();

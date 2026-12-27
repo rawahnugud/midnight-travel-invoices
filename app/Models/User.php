@@ -30,6 +30,14 @@ class User extends Authenticatable
         return $this->role === 'viewer';
     }
 
+    public function allowsLetters(?string $type = null): bool
+    {
+        if ($this->isAdmin()) return true;
+        if (!$this->isStaff() || !in_array($this->letter_access, ['bank', 'general', 'both'], true)) return false;
+
+        return $type === null || $this->letter_access === 'both' || $this->letter_access === $type;
+    }
+
     public function invoices()
     {
         return $this->hasMany(Invoice::class, 'created_by');
