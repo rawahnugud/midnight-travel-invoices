@@ -22,10 +22,44 @@
     @page { size:A4; margin:35mm 17mm 25mm }
     @media print { body { background:white } nav { display:none } article { padding:0; min-height:0; max-width:none } thead { display:table-header-group } }
     @media screen and (max-width:650px) { article { padding:16px } }
+    nav { flex-wrap:wrap; gap:8px; font:14px system-ui,sans-serif }
+    nav a, nav button, nav select { padding:.65rem .8rem; font:inherit; border:1px solid #ddd; background:white; border-radius:8px; color:#611538; cursor:pointer }
+    nav button:disabled { opacity:.55; cursor:wait }
+    #download { background:var(--ink); color:white; font-weight:bold }
+    #state { margin-inline-start:auto; font-size:13px; color:#485365 }
+    #warning a { display:inline-block }
+    #warning { width:100%; color:#912744 }
+    #pages img { display:block; width:100%; max-width:210mm; margin:0 auto 12px; box-shadow:0 4px 15px #2221 }
+    @page bankSheet { size:A4; margin:0 }
+    @media print {
+      #pages img { page:bankSheet; width:210mm; height:296.5mm; margin:0; box-shadow:none; break-after:page }
+      #pages img:last-child { break-after:auto }
+    }
   </style>
 </head>
-<body>
-<nav><a href="{{ route('letters.edit',$letter) }}">{{ __('letters.edit') }}</a><button type="button" onclick="window.print()">{{ __('messages.print') }}</button></nav>
+<body style="--ink:{{ $business->primary_color ?: '#85144b' }}">
+<nav id="tools"
+     data-url="{{ route('letters.signature.apply',$letter) }}" data-token="{{ csrf_token() }}" data-revision="{{ $letter->revision }}"
+     data-confirm="{{ __('letters.confirm_sign', ['name'=>$data['signer'], 'amount'=>\App\Support\TransferAmount::display($total)]) }}"
+     data-add="{{ __('letters.sign') }}" data-remove="{{ __('letters.unsign') }}"
+     data-signed="{{ __('letters.signed') }}" data-unsigned="{{ __('letters.unsigned') }}"
+     data-error="{{ __('letters.failed') }}" data-conflict="{{ __('letters.changed') }}" data-missing="{{ __('letters.missing') }}"
+     data-logo="{{ $business->logo_path ? url($business->logo_path) : '' }}" data-company="{{ $business->company_name }}"
+     data-tagline="{{ $business->tagline }}" data-address="{{ $business->address }}"
+     data-contact="{{ implode('   •   ', array_filter([$business->phone, $business->email, $business->website])) }}"
+     data-ref="{{ $letter->id }}-{{ $letter->revision }}">
+  <a href="{{ route('letters.edit',$letter) }}">{{ __('letters.edit') }}</a>
+  <select id="mode" aria-label="{{ __('letters.branded') }}" hidden>
+    <option value="branded">{{ __('letters.branded') }}</option>
+    <option value="paper">{{ __('letters.paper') }}</option>
+  </select>
+  <button type="button" id="sign" hidden>{{ __('letters.sign') }}</button>
+  <button type="button" id="download" hidden>{{ __('letters.pdf') }}</button>
+  <button type="button" onclick="window.print()">{{ __('messages.print') }}</button>
+  <span role="status" id="state">{{ __('letters.busy') }}</span>
+  <div id="warning" role="alert" hidden><span></span> <a href="{{ route('letters.signature') }}">{{ __('letters.signature') }}</a></div>
+</nav>
+<div id="pages"></div>
 <article>
   <p class="opening" lang="ar">بسم الله الرحمن الرحيم</p>
   <p><strong>{{ __('letters.date') }}:</strong> <bdi>{{ \Carbon\Carbon::parse($data['date'])->format('d/m/Y') }}</bdi></p>
@@ -43,6 +77,8 @@
       <td><bdi>{{ \App\Support\TransferAmount::display($row['minor']) }}</bdi></td><td>{{ \App\Support\TransferAmount::words($row['minor'], $data['language']) }}</td></tr>
     @endforeach</tbody>
   </table>
-  <footer><p>{{ __('letters.closing') }}</p><strong>{{ $data['signer'] }}</strong><br>{{ $data['role'] }}</footer>
+  <footer><p>{{ __('letters.closing') }}</p><strong>{{ $data['signer'] }}</strong><br><span>{{ $data['role'] }}</span></footer>
 </article>
+<script src="{{ asset('js/a4-pdf.js') }}?v=1"></script>
+<script src="{{ asset('js/bank-letter.js') }}?v=1"></script>
 </body></html>

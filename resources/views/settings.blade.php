@@ -15,6 +15,11 @@
           <span aria-hidden="true">›</span>
         </a>
       @endforeach
+      <a href="{{ route('letters.signature') }}">
+        @include('partials.menu-icon', ['icon' => 'bank'])
+        <span><strong>{{ __('letters.signature') }}</strong><small>{{ __('letters.signature_desc') }}</small></span>
+        <span aria-hidden="true">›</span>
+      </a>
     </div>
   </div>
 </div>
