@@ -147,6 +147,8 @@ class InvoiceWorkflowTest extends TestCase
         $settings->update(['login_logo_path' => 'business/example-login.png']);
         \App\Models\BusinessSetting::clearCache();
         $this->get(route('dashboard'))->assertSee('rel="icon" href="'.asset('business/example-login.png').'"', false);
+        $this->get(route('dashboard'))->assertSee('rel="apple-touch-icon" href="'.asset('images/app-icon.png').'"', false);
+        $this->assertFileExists(public_path('images/app-icon.png'));
         $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/r0kAAAAASUVORK5CYII=');
         $paths = [];
         try {
