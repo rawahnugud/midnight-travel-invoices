@@ -55,11 +55,44 @@ class BankLetterController extends Controller
                 if (preg_match('/^#?([0-9]+)$/', $search, $match)) $q->orWhere('id', $match[1]);
             });
         }
-        $letters = $query->latest('updated_at')->orderByDesc('id')->paginate(20)->withQueryString();
+        $bin = $request->boolean('bin');
+        $other = clone $query;
+        if ($bin) $query->onlyTrashed();
+        else $other->onlyTrashed();
+        $otherCount = $other->count();
+        $letters = $query->latest($bin ? 'deleted_at' : 'updated_at')->orderByDesc('id')->paginate(20)->withQueryString();
         $authors = $actor->isAdmin()
-            ? User::withTrashed()->whereIn('id', $letters->pluck('created_by'))->pluck('username','id') : collect();
+            ? User::withTrashed()->whereIn('id', $letters->pluck('created_by')->merge($letters->pluck('deleted_by')))->pluck('username','id') : collect();
 
-        return view('transfers.index', compact('actor','staff','letters','authors','kind','search'));
+        return view('transfers.index', compact('actor','staff','letters','authors','kind','search','bin','otherCount'));
+    }
+
+    public function destroy(Request $request, BankLetter $letter)
+    {
+        return $this->changeTrashState($request, $letter, false);
+    }
+
+    public function restore(Request $request, BankLetter $letter)
+    {
+        return $this->changeTrashState($request, $letter, true);
+    }
+
+    private function changeTrashState(Request $request, BankLetter $letter, bool $restore)
+    {
+        $this->checkLetter($letter);
+        abort_unless($letter->trashed() === $restore, 404);
+        $revision = (int) $request->validate(['revision' => 'required|integer|min:1'])['revision'];
+        // Update the state and revision together so stale previews cannot overwrite a restored draft.
+        $query = $restore ? BankLetter::onlyTrashed() : BankLetter::query();
+        $changed = $query->whereKey($letter->id)->where('revision', $revision)->update([
+            'deleted_at' => $restore ? null : now(),
+            'deleted_by' => $restore ? null : $request->user()->id,
+            'revision' => $revision + 1,
+        ]);
+        if (!$changed) return back()->withErrors(['revision' => __('letters.conflict')]);
+
+        return redirect()->route('letters.index', $request->only('q', 'kind', 'bin'))
+            ->with('letter_notice', __($restore ? 'letters.restored' : 'letters.deleted', ['id' => $letter->id]));
     }
 
     public function create()

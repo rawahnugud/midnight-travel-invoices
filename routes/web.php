@@ -50,6 +50,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/bank-letters/create', [BankLetterController::class, 'create'])->name('letters.create');
         Route::post('/bank-letters', [BankLetterController::class, 'store'])->name('letters.store');
         Route::get('/bank-letters/{letter}/edit', [BankLetterController::class, 'edit'])->name('letters.edit');
+        Route::delete('/bank-letters/{letter}', [BankLetterController::class, 'destroy'])->name('letters.destroy');
+        Route::post('/bank-letters/{letter}/restore', [BankLetterController::class, 'restore'])->withTrashed()->name('letters.restore');
         Route::put('/bank-letters/{letter}', [BankLetterController::class, 'update'])->name('letters.update');
 
         Route::get('/departures', [ItineraryController::class, 'departures'])->name('departures.index');

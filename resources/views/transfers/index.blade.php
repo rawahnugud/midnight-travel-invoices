@@ -19,6 +19,11 @@
   .correspondence .tag { background:#f7eef3; color:var(--mt-accent); padding:.25rem .55rem; border-radius:6px; font-weight:600 }
   .correspondence .tag.general { background:#edf5f5; color:#236061 }
   .correspondence .list-title { padding:1rem 1.25rem 0; display:flex; gap:.6rem; align-items:center; font-weight:650 }
+  .correspondence .list-title { flex-wrap:wrap; font-size:.92rem }
+  .correspondence .list-title a { padding:.5rem .7rem; border-radius:.6rem; display:flex; align-items:center; gap:.5rem; color:var(--text-muted) }
+  .correspondence .list-title a[aria-current] { background:#f7eef3; color:var(--mt-accent) }
+  .correspondence .letter-entry form { margin:0 }
+  .correspondence .letter-entry .trash { color:#ac243a; border-color:#edc8ce }
   .correspondence .list-title span { background:#f2f3f6; border-radius:20px; font-size:.85rem; padding:.2rem .6rem }
   @media(max-width:600px) {
     .correspondence details label { flex-basis:100% }
@@ -73,6 +78,7 @@
     </div>
   </div>
   <form class="lookup letter-row" action="{{ route('letters.index') }}" method="get">
+    @if($bin)<input type="hidden" name="bin" value="1">@endif
     <input name="q" type="search" dir="auto" maxlength="150" value="{{ $search }}" placeholder="{{ __('letters.find') }}" aria-label="{{ __('letters.find') }}">
     @if($actor->allowsLetters('general') && $actor->allowsLetters('bank'))
       <select name="kind" aria-label="{{ __('letters.all') }}">
@@ -82,9 +88,19 @@
       </select>
     @endif
     <button type="submit" class="btn btn-primary">{{ __('letters.filter') }}</button>
-    @if($search !== '' || request()->filled('kind'))<a href="{{ route('letters.index') }}">{{ __('letters.clear') }}</a>@endif
+    @if($search !== '' || request()->filled('kind'))<a href="{{ route('letters.index', $bin ? ['bin'=>1] : []) }}">{{ __('letters.clear') }}</a>@endif
   </form>
-  <div class="list-title">{{ __('letters.drafts') }} <span>{{ number_format($letters->total()) }}</span></div>
+  @if(session('letter_notice'))
+    <div class="alert alert-success" role="status">{{ session('letter_notice') }}</div>
+  @endif
+  <div class="list-title">
+    <a href="{{ route('letters.index',request()->only('q','kind')) }}" @if(!$bin) aria-current="page" @endif>
+      {{ __('letters.drafts') }} <span>{{ number_format($bin ? $otherCount : $letters->total()) }}</span>
+    </a>
+    <a href="{{ route('letters.index',['bin'=>1]+request()->only('q','kind')) }}" @if($bin) aria-current="page" @endif>
+      {{ __('letters.bin') }} <span>{{ number_format($bin ? $letters->total() : $otherCount) }}</span>
+    </a>
+  </div>
   <div class="card-body letter-list">
     @forelse($letters as $letter)
       @php $general = ($letter->details['type'] ?? 'bank') === 'general'; @endphp
@@ -98,15 +114,32 @@
             <span>{{ strtoupper($letter->details['language']) }}</span>
             @if(isset($authors[$letter->created_by]))<bdi>{{ $authors[$letter->created_by] }}</bdi>@endif
           </div>
+          @if($bin)
+            <div class="letter-meta">
+              {{ __('letters.deleted_at') }} <bdi>{{ $letter->deleted_at->format('Y-m-d H:i') }}</bdi>
+              @if(isset($authors[$letter->deleted_by])) · <bdi>{{ $authors[$letter->deleted_by] }}</bdi>@endif
+            </div>
+          @endif
         </div>
         <div class="header-actions">
+          @if(!$bin)
           <a class="btn btn-outline" href="{{ route('letters.edit',$letter) }}">{{ __('letters.edit') }}</a>
           <a class="btn btn-outline" href="{{ route('letters.copy',$letter) }}">{{ __('letters.copy') }}</a>
           <a class="btn btn-primary" href="{{ route('letters.print',$letter) }}">{{ __('letters.open') }}</a>
+          @endif
+          <form method="post" action="{{ route($bin ? 'letters.restore' : 'letters.destroy', ['letter'=>$letter]+request()->only('q','kind','bin')) }}"
+                @if(!$bin) data-prompt="{{ __('letters.delete_confirm',['id'=>$letter->id]) }}" onsubmit="return confirm(this.dataset.prompt)" @endif>
+            @csrf
+            @if(!$bin)
+              @method('DELETE')
+            @endif
+            <input type="hidden" name="revision" value="{{ $letter->revision }}">
+            <button type="submit" class="btn {{ $bin ? 'btn-primary' : 'btn-outline trash' }}">{{ __($bin ? 'letters.restore' : 'letters.delete') }}</button>
+          </form>
         </div>
       </div>
     @empty
-      <p class="empty-state">{{ __($search !== '' || request()->filled('kind') ? 'letters.no_results' : 'letters.no_drafts') }}</p>
+      <p class="empty-state">{{ __($search !== '' || request()->filled('kind') ? 'letters.no_results' : ($bin ? 'letters.bin_empty' : 'letters.no_drafts')) }}</p>
     @endforelse
     {{ $letters->links('pagination.default') }}
   </div>
