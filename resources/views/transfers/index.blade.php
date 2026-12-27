@@ -23,7 +23,12 @@
   .correspondence .list-title a { padding:.5rem .7rem; border-radius:.6rem; display:flex; align-items:center; gap:.5rem; color:var(--text-muted) }
   .correspondence .list-title a[aria-current] { background:#f7eef3; color:var(--mt-accent) }
   .correspondence .letter-entry form { margin:0 }
-  .correspondence .letter-entry .trash { color:#ac243a; border-color:#edc8ce }
+  .correspondence .empty-bin { margin-inline-start:auto }
+  .correspondence .purge-box { max-width:min(26rem,90vw); padding:1.5rem; border:none; border-radius:14px; color:inherit }
+  .correspondence .purge-box::backdrop { background:#1c102566 }
+  .correspondence .purge-box p { margin:0 0 1.25rem; line-height:1.6 }
+  .correspondence .purge-box .danger { background:#ad2339; color:white }
+  .correspondence .trash { color:#ac243a; border-color:#edc8ce }
   .correspondence .list-title span { background:#f2f3f6; border-radius:20px; font-size:.85rem; padding:.2rem .6rem }
   @media(max-width:600px) {
     .correspondence details label { flex-basis:100% }
@@ -100,6 +105,11 @@
     <a href="{{ route('letters.index',['bin'=>1]+request()->only('q','kind')) }}" @if($bin) aria-current="page" @endif>
       {{ __('letters.bin') }} <span>{{ number_format($bin ? $letters->total() : $otherCount) }}</span>
     </a>
+    @if($snapshot && $snapshot['count'] && $snapshot['count'] === $letters->total())
+      <button type="button" class="btn btn-outline trash empty-bin" data-purge="{{ route('letters.emptyBin') }}"
+        data-prompt="{{ __('letters.empty_prompt',['count'=>$snapshot['count']]) }}"
+        data-snapshot="{{ $snapshot['key'] }}">{{ __('letters.empty_bin') }}</button>
+    @endif
   </div>
   <div class="card-body letter-list">
     @forelse($letters as $letter)
@@ -136,6 +146,13 @@
             <input type="hidden" name="revision" value="{{ $letter->revision }}">
             <button type="submit" class="btn {{ $bin ? 'btn-primary' : 'btn-outline trash' }}">{{ __($bin ? 'letters.restore' : 'letters.delete') }}</button>
           </form>
+          @if($bin && $actor->isAdmin())
+            <button type="button" class="btn btn-outline trash"
+              data-purge="{{ route('letters.purge',['letter'=>$letter]+request()->only('q','kind')) }}"
+              data-revision="{{ $letter->revision }}" data-prompt="{{ __('letters.purge_prompt',['id'=>$letter->id]) }}">
+              {{ __('letters.purge') }}
+            </button>
+          @endif
         </div>
       </div>
     @empty
@@ -143,5 +160,36 @@
     @endforelse
     {{ $letters->links('pagination.default') }}
   </div>
+  @if($bin && $actor->isAdmin())
+    <dialog class="purge-box" id="letter-purge" aria-labelledby="purge-message">
+      <form method="post">
+        @csrf
+        @method('DELETE')
+        <input type="hidden" name="revision">
+        <input type="hidden" name="snapshot">
+        <p id="purge-message"></p>
+        <div class="letter-row">
+          <button type="button" class="btn btn-outline" autofocus>{{ __('letters.purge_cancel') }}</button>
+          <button type="submit" class="btn danger" name="confirm" value="yes">{{ __('letters.purge') }}</button>
+        </div>
+      </form>
+    </dialog>
+    <script>
+      (() => {
+        const dialog = document.getElementById('letter-purge');
+        const form = dialog.querySelector('form');
+        dialog.querySelector('button[type="button"]').onclick = () => dialog.close();
+        document.querySelectorAll('.correspondence [data-purge]').forEach(button => {
+          button.onclick = () => {
+            form.action = button.dataset.purge;
+            form.elements.revision.value = button.dataset.revision || '';
+            form.elements.snapshot.value = button.dataset.snapshot || '';
+            dialog.querySelector('p').textContent = button.dataset.prompt;
+            dialog.showModal();
+          };
+        });
+      })();
+    </script>
+  @endif
 </div>
 @endsection

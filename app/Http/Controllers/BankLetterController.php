@@ -6,6 +6,7 @@ use App\Models\BankLetter;
 use App\Models\User;
 use App\Support\TransferAmount;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
 class BankLetterController extends Controller
@@ -59,12 +60,51 @@ class BankLetterController extends Controller
         $other = clone $query;
         if ($bin) $query->onlyTrashed();
         else $other->onlyTrashed();
+        // Only offer a whole-bin action on an unfiltered admin view.
+        $snapshot = $bin && $actor->isAdmin() && $kind === null && $search === ''
+            ? $this->binSnapshot() : null;
         $otherCount = $other->count();
         $letters = $query->latest($bin ? 'deleted_at' : 'updated_at')->orderByDesc('id')->paginate(20)->withQueryString();
         $authors = $actor->isAdmin()
             ? User::withTrashed()->whereIn('id', $letters->pluck('created_by')->merge($letters->pluck('deleted_by')))->pluck('username','id') : collect();
 
-        return view('transfers.index', compact('actor','staff','letters','authors','kind','search','bin','otherCount'));
+        return view('transfers.index', compact('actor','staff','letters','authors','kind','search','bin','otherCount','snapshot'));
+    }
+
+    private function binSnapshot(): array
+    {
+        $rows = BankLetter::onlyTrashed()->orderBy('id')->pluck('revision', 'id');
+        return ['count' => $rows->count(), 'key' => hash('sha256', $rows->toJson())];
+    }
+
+    public function purge(Request $request, BankLetter $letter)
+    {
+        abort_unless($request->user()->isAdmin(), 403);
+        abort_unless($letter->trashed(), 404);
+        $input = $request->validate(['revision' => 'required|integer|min:1', 'confirm' => 'accepted']);
+        $removed = BankLetter::onlyTrashed()->whereKey($letter->id)
+            ->where('revision', $input['revision'])->toBase()->delete();
+        if (!$removed) return back()->withErrors(['bin' => __('letters.bin_changed')]);
+
+        return redirect()->route('letters.index', ['bin'=>1] + $request->only('q','kind'))
+            ->with('letter_notice', __('letters.purged', ['id'=>$letter->id]));
+    }
+
+    public function emptyBin(Request $request)
+    {
+        abort_unless($request->user()->isAdmin(), 403);
+        $input = $request->validate(['confirm'=>'accepted', 'snapshot'=>'required|string|size:64']);
+        $removed = DB::transaction(function () use ($input) {
+            // SQLite keeps this read and delete in the same transaction. Recheck
+            // even when the count is unchanged (a different letter may have been deleted).
+            $current = $this->binSnapshot();
+            if (!$current['count'] || $current['key'] !== $input['snapshot']) return 0;
+            return BankLetter::onlyTrashed()->toBase()->delete();
+        }, 3);
+        if (!$removed) return back()->withErrors(['bin' => __('letters.bin_changed')]);
+
+        return redirect()->route('letters.index', ['bin'=>1])
+            ->with('letter_notice', __('letters.emptied', ['count'=>$removed]));
     }
 
     public function destroy(Request $request, BankLetter $letter)
