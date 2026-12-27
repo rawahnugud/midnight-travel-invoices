@@ -39,12 +39,18 @@
   const stampButton = byId('stamp');
   let logo, signature, stamp, rendered = [];
 
+  // Limit memory for large beneficiary lists on phones.
+  const scale = article.querySelectorAll('tbody tr').length > 12 ||
+    (article.querySelector('.letter-body')?.textContent.length || 0) > 2500 ? 3 : 4;
+  const lossless = typeof CompressionStream === 'function';
+
   function compose(branded, autograph) {
     const canvas = document.createElement('canvas');
-    canvas.width = 595 * 3;
-    canvas.height = 842 * 3;
+    canvas.width = 595 * scale;
+    canvas.height = 842 * scale;
     const ctx = canvas.getContext('2d');
-    ctx.scale(3,3);
+    ctx.scale(scale,scale);
+    ctx.imageSmoothingQuality = 'high';
     ctx.textBaseline = 'middle';
     const ink = '#1c2637', muted = '#48576b', accent = branded ? color : ink;
     const margin = 48, width = 499, bottom = 768;
@@ -86,7 +92,7 @@
       ctx.drawImage(img,left(x,iw),top+(h-ih)/2,iw,ih);
     }
     function save() {
-      output.push(canvas.toDataURL('image/jpeg',.95));
+      output.push(lossless ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg',.99));
     }
     function start() {
       if (y !== undefined) save();
@@ -170,10 +176,17 @@
     });
     if (y+124>bottom) start();
     label(text(article.querySelector('footer p')),margin,y+24,width);
-    if (stamp) fit(stamp,margin+193,y+25,92,92);
+    if (stamp) {
+      font(12,true);
+      const nameWidth = ctx.measureText(text(article.querySelector('footer strong'))).width;
+      font(11,false);
+      const roleWidth = ctx.measureText(text(article.querySelector('footer span'))).width;
+      const offset = Math.min(407,Math.max(145,nameWidth,roleWidth)+15);
+      fit(stamp,margin+offset,y+30,92,92);
+    }
     if (autograph) fit(autograph,margin,y+34,145,50);
-    label(text(article.querySelector('footer strong')),margin,y+94,width,12,true);
-    label(text(article.querySelector('footer span')),margin,y+112,width,11,false,muted);
+    label(text(article.querySelector('footer strong')),margin,y+94,stamp ? 392 : width,12,true);
+    label(text(article.querySelector('footer span')),margin,y+112,stamp ? 392 : width,11,false,muted);
     save();
     canvas.width = canvas.height = 0;
     return output;
@@ -230,15 +243,72 @@
       sign.disabled = download.disabled = !rendered.length;
     }
   }
-  download.onclick = () => {
-    const bytes = rendered.map(src => Uint8Array.from(atob(src.split(',')[1]),c=>c.charCodeAt(0)));
-    const link = document.createElement('a');
-    link.download = document.title.replace(/[\\/:*?"<>|]/g,'_').slice(0,70)+' · '+data.ref+' · '+byId('state').textContent+'.pdf';
-    link.href = URL.createObjectURL(window.midnightA4Pdf(bytes));
-    document.body.append(link);
-    link.click();
-    link.remove();
-    setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+  function filename() {
+    const clean = (data.title || document.title).normalize('NFC')
+      .replace(/[\\/:*?"<>|\x00-\x1f\u202a-\u202e\u2066-\u2069]+/g,' ')
+      .replace(/\s+/g,' ').replace(/^[. ]+|[. ]+$/g,'');
+    const encoder = new TextEncoder();
+    let title = '';
+    for (const char of clean) {
+      if (encoder.encode(title+char).length > 210) break;
+      title += char;
+    }
+    return (title.trim() || 'Letter')+(data.date ? ' - '+data.date : '')+'.pdf';
+  }
+
+  // PDF FlateDecode expects RGB only. Feed short strips to avoid a second
+  // full-page pixel buffer, especially on mobile.
+  async function compressPage(img, canvas) {
+    const ctx = canvas.getContext('2d', {willReadFrequently:true});
+    ctx.drawImage(img,0,0);
+    const stream = new CompressionStream('deflate');
+    const result = new Response(stream.readable).arrayBuffer();
+    const writer = stream.writable.getWriter();
+    for (let y=0; y<canvas.height; y+=128) {
+      const rgba = ctx.getImageData(0,y,canvas.width,Math.min(128,canvas.height-y)).data;
+      let j = 0;
+      for (let i=0; i<rgba.length; i+=4) {
+        rgba[j++] = rgba[i];
+        rgba[j++] = rgba[i+1];
+        rgba[j++] = rgba[i+2];
+      }
+      await writer.write(rgba.subarray(0,j));
+    }
+    await writer.close();
+    return new Uint8Array(await result);
+  }
+
+  document.title = filename().slice(0,-4);
+  download.onclick = async () => {
+    const original = download.textContent;
+    download.textContent = data.busy;
+    const controls = tools.querySelectorAll('button,select');
+    controls.forEach(el=>el.disabled=true);
+    const canvas = document.createElement('canvas');
+    try {
+      const bytes = [];
+      if (lossless) {
+        canvas.width = 595*scale;
+        canvas.height = 842*scale;
+        for (const img of pages.querySelectorAll('img')) bytes.push(await compressPage(img,canvas));
+      } else {
+        for (const src of rendered) bytes.push(Uint8Array.from(atob(src.split(',')[1]),c=>c.charCodeAt(0)));
+      }
+      const link = document.createElement('a');
+      link.download = filename();
+      link.href = URL.createObjectURL(window.midnightA4Pdf(bytes,null,{scale,lossless}));
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+    } catch {
+      warning.querySelector('span').textContent = data.error;
+      warning.hidden = false;
+    } finally {
+      canvas.width = canvas.height = 0;
+      download.textContent = original;
+      controls.forEach(el=>el.disabled=false);
+    }
   };
   sign.onclick = () => {
     if (signature) refresh('unsign');

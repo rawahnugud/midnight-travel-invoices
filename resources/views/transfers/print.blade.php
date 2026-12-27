@@ -2,7 +2,7 @@
 <html lang="{{ $data['language'] }}" dir="{{ $data['language']==='ar' ? 'rtl' : 'ltr' }}">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ $general ? $data['subject'] : __('letters.subject') }} · {{ $data['date'] }}</title>
+  <title>{{ $general ? $data['subject'] : __('letters.subject').' - '.$data['bank'] }} - {{ $data['date'] }}</title>
   @include('partials.favicon')
   <style>
     * { box-sizing:border-box }
@@ -49,7 +49,8 @@
      data-logo="{{ $business->logo_path ? url($business->logo_path) : '' }}" data-company="{{ $business->company_name }}"
      data-tagline="{{ $business->tagline }}" data-address="{{ $business->address }}"
      data-contact="{{ implode('   •   ', array_filter([$business->phone, $business->email, $business->website])) }}"
-     data-ref="{{ $letter->id }}-{{ $letter->revision }}">
+     data-date="{{ $data['date'] }}" data-busy="{{ __('letters.busy') }}"
+     data-title="{{ $general ? $data['subject'] : __('letters.subject').' - '.$data['bank'] }}" >
   <a href="{{ route('letters.edit',$letter) }}">{{ __('letters.edit') }}</a>
   <select id="mode" aria-label="{{ __('letters.branded') }}" hidden>
     <option value="branded">{{ __('letters.branded') }}</option>
@@ -98,6 +99,6 @@
   @endif
   <footer><p>{{ $general ? ($data['closing'] ?? '') : __('letters.closing') }}</p><strong>{{ $data['signer'] }}</strong><br><span>{{ $data['role'] }}</span></footer>
 </article>
-<script src="{{ asset('js/a4-pdf.js') }}?v=1"></script>
-<script src="{{ asset('js/bank-letter.js') }}?v=2"></script>
+<script src="{{ asset('js/a4-pdf.js') }}?v=2"></script>
+<script src="{{ asset('js/bank-letter.js') }}?v=3"></script>
 </body></html>
