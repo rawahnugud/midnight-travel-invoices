@@ -15,7 +15,7 @@
     return img;
   };
   // Trim only the blank outer margins. Never redraw or stretch the strokes.
-  function trimSignature(img) {
+  function trimMark(img) {
     const surface = document.createElement('canvas');
     const w = surface.width = img.naturalWidth, h = surface.height = img.naturalHeight;
     const ctx = surface.getContext('2d');
@@ -28,7 +28,7 @@
       x0 = Math.min(x0,x); x1 = Math.max(x1,x);
       y0 = Math.min(y0,y); y1 = Math.max(y1,y);
     }
-    if (x1<x0 || y1<y0) throw Error('Empty signature');
+    if (x1<x0 || y1<y0) throw Error('Empty image');
     x0 = Math.max(0,x0-3); y0 = Math.max(0,y0-3);
     const crop = document.createElement('canvas');
     crop.width = Math.min(w,x1+4)-x0;
@@ -36,7 +36,8 @@
     crop.getContext('2d').drawImage(surface,-x0,-y0);
     return crop;
   }
-  let logo, signature, rendered = [];
+  const stampButton = byId('stamp');
+  let logo, signature, stamp, rendered = [];
 
   function compose(branded, autograph) {
     const canvas = document.createElement('canvas');
@@ -106,12 +107,31 @@
     for (const el of article.querySelectorAll(':scope > p, :scope > h1')) {
       const title = el.tagName === 'H1', opening = el.classList.contains('opening');
       const size = title ? 14 : rtl ? 12 : 11;
-      for (const line of lines(text(el),width,size,title)) {
-        if (y+18 > bottom) start();
+      const body = el.classList.contains('letter-body');
+      const content = body ? el.textContent.trim().replace(/\r\n?/g,'\n').replace(/\n{3,}/g,'\n\n') : text(el);
+      const wrapped = content.split('\n').flatMap(paragraph => {
+        // Wrap long references in correspondence without changing bank account cells.
+        let value = '', token = '';
+        font(size,title);
+        for (const char of paragraph.trim()) {
+          if (/\s/.test(char)) token = '';
+          if (ctx.measureText(token+char).width > width) {
+            value += ' ';
+            token = '';
+          }
+          value += char;
+          token += char;
+        }
+        return lines(value,width,size,title);
+      });
+      wrapped.forEach((line,index) => {
+        // Keep the closing and at least two final body lines on the same page.
+        if (y+18 > bottom || (body && index === Math.max(0,wrapped.length-2)
+          && y+(wrapped.length-index)*18+139 > bottom)) start();
         label(line,margin,y+9,width,size,title,title ? accent : ink,
           title || opening ? 'center' : 'start',opening ? 'rtl' : null);
         y += 18;
-      }
+      });
       y += title || opening ? 14 : 7;
     }
     y += 8;
@@ -136,7 +156,8 @@
         }
       };
     }
-    const head = row(article.querySelector('thead tr'),true);
+    const header = article.querySelector('thead tr');
+    const head = header && row(header,true);
     const rows = Array.from(article.querySelectorAll('tbody tr'),tr=>row(tr,false));
     rows.forEach((item,i) => {
       const last = i === rows.length-1;
@@ -149,6 +170,7 @@
     });
     if (y+124>bottom) start();
     label(text(article.querySelector('footer p')),margin,y+24,width);
+    if (stamp) fit(stamp,margin+193,y+25,92,92);
     if (autograph) fit(autograph,margin,y+34,145,50);
     label(text(article.querySelector('footer strong')),margin,y+94,width,12,true);
     label(text(article.querySelector('footer span')),margin,y+112,width,11,false,muted);
@@ -171,15 +193,27 @@
           body:JSON.stringify({revision:data.revision})
         });
         if (!res.ok) throw res.status;
-        signature = trimSignature(await image((await res.json()).image));
-      } else signature = null;
+        signature = trimMark(await image((await res.json()).image));
+      } else if (action === 'stamp') {
+        if (stamp) stamp = null;
+        else {
+          try { stamp = trimMark(await image(data.stamp)); }
+          catch {
+            warning.querySelector('span').textContent = data.stampError;
+            warning.hidden = false;
+          }
+        }
+      } else {
+        signature = null;
+        if (action !== 'unsign') stamp = null;
+      }
       if (mode.value === 'branded' && data.logo && !logo) logo = await image(data.logo);
       rendered = compose(mode.value === 'branded',signature);
       const previews = await Promise.all(rendered.map(image));
       pages.replaceChildren(...previews);
       article.hidden = true;
     } catch (err) {
-      signature = null;
+      signature = stamp = null;
       rendered = [];
       warning.querySelector('span').textContent = err === 404 ? data.missing : err === 409 ? data.conflict : data.error;
       warning.hidden = false;
@@ -188,13 +222,18 @@
       byId('state').textContent = signature ? data.signed : data.unsigned;
       sign.textContent = signature ? data.remove : data.add;
       for (const el of tools.querySelectorAll('button,select')) el.disabled = false;
+      if (stampButton) {
+        stampButton.textContent = stamp ? data.removeStamp : data.applyStamp;
+        stampButton.setAttribute('aria-pressed', String(!!stamp));
+        stampButton.disabled = !rendered.length;
+      }
       sign.disabled = download.disabled = !rendered.length;
     }
   }
   download.onclick = () => {
     const bytes = rendered.map(src => Uint8Array.from(atob(src.split(',')[1]),c=>c.charCodeAt(0)));
     const link = document.createElement('a');
-    link.download = document.title+' · '+data.ref+' · '+byId('state').textContent+'.pdf';
+    link.download = document.title.replace(/[\\/:*?"<>|]/g,'_').slice(0,70)+' · '+data.ref+' · '+byId('state').textContent+'.pdf';
     link.href = URL.createObjectURL(window.midnightA4Pdf(bytes));
     document.body.append(link);
     link.click();
@@ -202,9 +241,13 @@
     setTimeout(()=>URL.revokeObjectURL(link.href),60000);
   };
   sign.onclick = () => {
-    if (signature) refresh();
+    if (signature) refresh('unsign');
     else if (confirm(data.confirm)) refresh('sign');
   };
+  if (stampButton) {
+    stampButton.hidden = false;
+    stampButton.onclick = () => refresh('stamp');
+  }
   mode.onchange = () => refresh();
   window.addEventListener('pageshow', event => {
     if (event.persisted) location.reload();

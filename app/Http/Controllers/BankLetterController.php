@@ -21,19 +21,58 @@ class BankLetterController extends Controller
         return view('transfers.form', ['letter' => new BankLetter(), 'data' => $data, 'defaults' => $defaults]);
     }
 
+    public function general()
+    {
+        return $this->generalForm(new BankLetter(), ['date' => today()->toDateString()]);
+    }
+
+    private function generalForm(BankLetter $letter, array $data)
+    {
+        $defaults = [];
+        foreach (['en', 'ar'] as $lang) {
+            $defaults[$lang] = [
+                'signer' => config("bank_letters.$lang.signer"),
+                'role' => config("bank_letters.$lang.role"),
+                'closing' => __('letters.closing', [], $lang),
+            ];
+        }
+        return view('transfers.general', compact('letter', 'data', 'defaults'));
+    }
+
     public function edit(BankLetter $letter)
     {
+        if (($letter->details['type'] ?? 'bank') === 'general') {
+            return $this->generalForm($letter, $letter->details);
+        }
         return view('transfers.form', ['letter' => $letter, 'data' => $letter->details]);
     }
 
     public function copy(BankLetter $letter)
     {
+        if (($letter->details['type'] ?? 'bank') === 'general') {
+            return $this->generalForm(new BankLetter(), array_merge($letter->details, ['date' => today()->toDateString()]));
+        }
         return view('transfers.form', ['letter' => new BankLetter(), 'data' => array_merge($letter->details, ['date' => today()->toDateString()])]);
     }
 
-    private function rules(bool $complete): array
+    private function rules(bool $complete, bool $general): array
     {
         $presence = $complete ? 'required' : 'nullable';
+        if ($general) {
+            return [
+                'type' => 'required|in:general',
+                'language' => 'required|in:en,ar',
+                'date' => 'required|date_format:Y-m-d',
+                'recipient' => "$presence|string|max:200",
+                'reference' => 'nullable|string|max:80',
+                'subject' => "$presence|string|max:200",
+                'greeting' => 'nullable|string|max:200',
+                'body' => "$presence|string|max:12000",
+                'closing' => 'nullable|string|max:180',
+                'signer' => "$presence|string|max:160",
+                'role' => "$presence|string|max:120",
+            ];
+        }
         return [
             'language' => 'required|in:en,ar',
             'date' => 'required|date_format:Y-m-d',
@@ -52,7 +91,7 @@ class BankLetterController extends Controller
 
     public function store(Request $request)
     {
-        $data = $request->validate($this->rules($request->input('action') === 'print'));
+        $data = $request->validate($this->rules($request->input('action') === 'print', $request->input('type') === 'general'));
         $letter = BankLetter::create(['details' => $data]);
         return $this->saved($request, $letter);
     }
@@ -60,7 +99,7 @@ class BankLetterController extends Controller
     public function update(Request $request, BankLetter $letter)
     {
         $revision = $request->validate(['revision' => 'required|integer|min:1'])['revision'];
-        $data = $request->validate($this->rules($request->input('action') === 'print'));
+        $data = $request->validate($this->rules($request->input('action') === 'print', ($letter->details['type'] ?? 'bank') === 'general'));
         $updated = BankLetter::whereKey($letter->id)->where('revision', $revision)
             ->update(['details' => json_encode($data, JSON_THROW_ON_ERROR), 'revision' => $revision + 1]);
         abort_unless($updated, 409, __('letters.conflict'));
@@ -76,17 +115,20 @@ class BankLetterController extends Controller
     public function print(BankLetter $letter)
     {
         $data = $letter->details;
-        $validator = Validator::make($data, $this->rules(true));
+        $general = ($data['type'] ?? 'bank') === 'general';
+        $validator = Validator::make($data, $this->rules(true, $general));
         if ($validator->fails()) {
             return redirect()->route('letters.edit', $letter)->withErrors($validator);
         }
         $total = 0;
-        foreach ($data['rows'] as &$row) {
-            $row['minor'] = TransferAmount::minor($row['amount']);
-            $total += $row['minor'];
+        if (!$general) {
+            foreach ($data['rows'] as &$row) {
+                $row['minor'] = TransferAmount::minor($row['amount']);
+                $total += $row['minor'];
+            }
+            unset($row);
         }
-        unset($row);
         app()->setLocale($data['language']);
-        return response()->view('transfers.print', compact('letter', 'data', 'total'))->header('Cache-Control', 'private, no-store');
+        return response()->view('transfers.print', compact('letter', 'data', 'total', 'general'))->header('Cache-Control', 'private, no-store');
     }
 }

@@ -71,6 +71,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/bank-letters/{letter}/copy', [BankLetterController::class, 'copy'])->name('letters.copy');
         Route::get('/bank-letters/{letter}/print', [BankLetterController::class, 'print'])->name('letters.print');
         Route::get('/bank-letters', [BankLetterController::class, 'index'])->name('letters.index');
+        Route::get('/letters/general/create', [BankLetterController::class, 'general'])->name('letters.general');
         Route::get('/bank-letters/create', [BankLetterController::class, 'create'])->name('letters.create');
         Route::post('/bank-letters', [BankLetterController::class, 'store'])->name('letters.store');
         Route::get('/bank-letters/{letter}/edit', [BankLetterController::class, 'edit'])->name('letters.edit');

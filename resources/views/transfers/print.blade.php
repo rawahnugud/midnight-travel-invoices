@@ -2,7 +2,7 @@
 <html lang="{{ $data['language'] }}" dir="{{ $data['language']==='ar' ? 'rtl' : 'ltr' }}">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ __('letters.subject') }} · {{ $data['date'] }}</title>
+  <title>{{ $general ? $data['subject'] : __('letters.subject') }} · {{ $data['date'] }}</title>
   @include('partials.favicon')
   <style>
     * { box-sizing:border-box }
@@ -40,7 +40,9 @@
 <body style="--ink:{{ $business->primary_color ?: '#85144b' }}">
 <nav id="tools"
      data-url="{{ route('letters.signature.apply',$letter) }}" data-token="{{ csrf_token() }}" data-revision="{{ $letter->revision }}"
-     data-confirm="{{ __('letters.confirm_sign', ['name'=>$data['signer'], 'amount'=>\App\Support\TransferAmount::display($total)]) }}"
+     data-stamp="{{ $business->stamp_url }}" data-stamp-error="{{ __('letters.stamp_error') }}"
+     data-apply-stamp="{{ __('letters.stamp') }}" data-remove-stamp="{{ __('letters.unstamp') }}"
+     data-confirm="{{ $general ? __('letters.confirm_general', ['name'=>$data['signer'], 'recipient'=>$data['recipient']]) : __('letters.confirm_sign', ['name'=>$data['signer'], 'amount'=>\App\Support\TransferAmount::display($total)]) }}"
      data-add="{{ __('letters.sign') }}" data-remove="{{ __('letters.unsign') }}"
      data-signed="{{ __('letters.signed') }}" data-unsigned="{{ __('letters.unsigned') }}"
      data-error="{{ __('letters.failed') }}" data-conflict="{{ __('letters.changed') }}" data-missing="{{ __('letters.missing') }}"
@@ -54,6 +56,11 @@
     <option value="paper">{{ __('letters.paper') }}</option>
   </select>
   <button type="button" id="sign" hidden>{{ __('letters.sign') }}</button>
+  @if($business->stamp_url)
+    <button type="button" id="stamp" hidden aria-pressed="false">{{ __('letters.stamp') }}</button>
+  @else
+    <a href="{{ route('settings.business.edit') }}">{{ __('letters.setup_stamp') }}</a>
+  @endif
   <button type="button" id="download" hidden>{{ __('letters.pdf') }}</button>
   <button type="button" onclick="window.print()">{{ __('messages.print') }}</button>
   <span role="status" id="state">{{ __('letters.busy') }}</span>
@@ -63,6 +70,17 @@
 <article>
   <p class="opening" lang="ar">بسم الله الرحمن الرحيم</p>
   <p><strong>{{ __('letters.date') }}:</strong> <bdi>{{ \Carbon\Carbon::parse($data['date'])->format('d/m/Y') }}</bdi></p>
+  @if($general)
+    @if(!empty($data['reference']))
+      <p>{{ __('letters.reference') }} · <bdi>{{ $data['reference'] }}</bdi></p>
+    @endif
+    <p>{{ $data['recipient'] }}</p>
+    <h1>{{ $data['subject'] }}</h1>
+    @if(!empty($data['greeting']))
+      <p>{{ $data['greeting'] }}</p>
+    @endif
+    <p class="letter-body" style="white-space:pre-wrap;overflow-wrap:anywhere">{{ $data['body'] }}</p>
+  @else
   <p>{{ __('letters.to') }} {{ $data['bank'] }}</p>
   <h1>{{ $data['language']==='ar' ? 'الموضوع' : 'Subject' }}: {{ __('letters.subject') }}</h1>
   <p>{{ __('letters.greeting') }}</p>
@@ -77,8 +95,9 @@
       <td><bdi>{{ \App\Support\TransferAmount::display($row['minor']) }}</bdi></td><td>{{ \App\Support\TransferAmount::words($row['minor'], $data['language']) }}</td></tr>
     @endforeach</tbody>
   </table>
-  <footer><p>{{ __('letters.closing') }}</p><strong>{{ $data['signer'] }}</strong><br><span>{{ $data['role'] }}</span></footer>
+  @endif
+  <footer><p>{{ $general ? ($data['closing'] ?? '') : __('letters.closing') }}</p><strong>{{ $data['signer'] }}</strong><br><span>{{ $data['role'] }}</span></footer>
 </article>
 <script src="{{ asset('js/a4-pdf.js') }}?v=1"></script>
-<script src="{{ asset('js/bank-letter.js') }}?v=1"></script>
+<script src="{{ asset('js/bank-letter.js') }}?v=2"></script>
 </body></html>

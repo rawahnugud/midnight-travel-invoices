@@ -3,7 +3,7 @@
 @section('content')
 @php $pageTitle = __('letters.menu'); @endphp
 <div class="card">
-  <div class="card-header section-banner"><h2>@include('partials.menu-icon', ['icon' => 'bank'])<span>{{ $letter->exists ? __('letters.edit').' #'.$letter->id : __('letters.new') }}</span></h2><a class="btn btn-outline btn-sm" href="{{ route('letters.index') }}">{{ __('letters.menu') }}</a></div>
+  <div class="card-header section-banner"><h2>@include('partials.menu-icon', ['icon' => 'bank'])<span>{{ $letter->exists ? __('letters.edit').' #'.$letter->id : __('letters.bank_letter') }}</span></h2><a class="btn btn-outline btn-sm" href="{{ route('letters.index') }}">{{ __('letters.menu') }}</a></div>
   <form class="card-body letter-editor" action="{{ $letter->exists ? route('letters.update', $letter) : route('letters.store') }}" method="post">
     @csrf
     @if($letter->exists)
