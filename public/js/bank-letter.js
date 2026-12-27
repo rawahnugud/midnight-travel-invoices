@@ -58,7 +58,7 @@
   stampInfo.setAttribute('role','status');
   stampInfo.hidden = true;
   tools.append(stampInfo);
-  const stampSize = 84;
+  const stampSize = 120; // PDF points, approximately 42 mm on A4.
   let logo, signature, stamp, placement, rendered = [];
 
   // Limit memory for large beneficiary lists on phones.
@@ -76,6 +76,8 @@
     ctx.textBaseline = 'middle';
     const ink = '#1c2637', muted = '#48576b', accent = branded ? color : ink;
     const margin = 48, width = 499, bottom = 768;
+    const closingHeight = stamp ? 40 + stampSize : 124;
+    const signerWidth = stamp ? width - stampSize - 15 : width;
     const output = [];
     let y;
     const left = (x,w) => rtl ? 595-x-w : x;
@@ -155,7 +157,7 @@
       wrapped.forEach((line,index) => {
         // Keep the closing and at least two final body lines on the same page.
         if (y+18 > bottom || (body && index === Math.max(0,wrapped.length-2)
-          && y+(wrapped.length-index)*18+139 > bottom)) start();
+          && y+(wrapped.length-index)*18+15+closingHeight > bottom)) start();
         label(line,margin,y+9,width,size,title,title ? accent : ink,
           title || opening ? 'center' : 'start',opening ? 'rtl' : null);
         y += 18;
@@ -189,29 +191,30 @@
     const rows = Array.from(article.querySelectorAll('tbody tr'),tr=>row(tr,false));
     rows.forEach((item,i) => {
       const last = i === rows.length-1;
-      const need = item.height + (last ? 124 : 0);
+      const need = item.height + (last ? closingHeight : 0);
       if (y+need+(i ? 0 : head.height)>bottom) {
         start();
         head.draw();
       } else if (!i) head.draw();
       item.draw();
     });
-    if (y+124>bottom) start();
+    if (y+closingHeight>bottom) start();
     label(text(article.querySelector('footer p')),margin,y+24,width);
     if (stamp) {
       font(12,true);
       const nameWidth = ctx.measureText(text(article.querySelector('footer strong'))).width;
       font(11,false);
       const roleWidth = ctx.measureText(text(article.querySelector('footer span'))).width;
-      const offset = Math.min(407,Math.max(145,nameWidth,roleWidth)+15);
-      // Match the invoice footprint. Keep the native pixels out of the page raster.
+      const offset = Math.min(width-stampSize,Math.max(145,nameWidth,roleWidth)+15);
+      // Keep the native pixels out of the page raster.
       const ratio = stampSize / Math.max(stamp.width,stamp.height);
       const w = stamp.width*ratio, h = stamp.height*ratio;
       placement = {x:left(margin+offset,w), y:y+34+(stampSize-h)/2, w, h};
     }
-    if (autograph) fit(autograph,margin,y+34,145,50);
-    label(text(article.querySelector('footer strong')),margin,y+94,stamp ? 392 : width,12,true);
-    label(text(article.querySelector('footer span')),margin,y+112,stamp ? 392 : width,11,false,muted);
+    const signerY = y + (closingHeight-124)/2;
+    if (autograph) fit(autograph,margin,signerY+34,145,50);
+    label(text(article.querySelector('footer strong')),margin,signerY+94,signerWidth,12,true);
+    label(text(article.querySelector('footer span')),margin,signerY+112,signerWidth,11,false,muted);
     save();
     canvas.width = canvas.height = 0;
     return output;
