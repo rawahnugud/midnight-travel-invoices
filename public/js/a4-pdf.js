@@ -1,5 +1,7 @@
 // A4 pages with one JPEG or deflated RGB stream each and an optional invoice verification link.
-window.midnightA4Pdf = function (pages, link, {scale = 3, lossless = false, seal = null} = {}) {
+window.midnightA4Pdf = function (pages, link, {scale = 3, lossless = false, seal = null, attachments = []} = {}) {
+  const letterCount = pages.length;
+  pages = pages.concat(attachments);
   const width = 595, height = 842;
   const filter = lossless ? '/FlateDecode' : '/DCTDecode';
   const chunks = [], offsets = [0];
@@ -29,7 +31,10 @@ window.midnightA4Pdf = function (pages, link, {scale = 3, lossless = false, seal
     const annotation = link && i === link.page
       ? '/Annots [<< /Type /Annot /Subtype /Link /Border [0 0 0] /Rect [' + link.rect.join(' ') +
         '] /A << /S /URI /URI (' + uri + ') >> >>]' : '';
-    const stamped = seal && i === pages.length - 1;
+    const stamped = seal && i === letterCount - 1;
+    // The appended A4 scans are always 3x JPEG, independent of letter quality.
+    const imageScale = i < letterCount ? scale : 3;
+    const imageFilter = i < letterCount ? filter : '/DCTDecode';
     const resource = stamped ? ' /Seal ' + sealId + ' 0 R' : '';
     object(id, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + width + ' ' + height +
       '] /Resources << /XObject << /Im ' + (id + 2) + ' 0 R' + resource + ' >> >> /Contents ' + (id + 1) + ' 0 R ' + annotation + ' >>');
@@ -39,8 +44,8 @@ window.midnightA4Pdf = function (pages, link, {scale = 3, lossless = false, seal
     }
     object(id + 1, '<< /Length ' + draw.length + ' >>\nstream\n' + draw + 'endstream');
     offsets[id + 2] = offset;
-    write((id + 2) + ' 0 obj\n<< /Type /XObject /Subtype /Image /Width ' + width * scale +
-      ' /Height ' + height * scale + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter ' + filter + ' /Length ' +
+    write((id + 2) + ' 0 obj\n<< /Type /XObject /Subtype /Image /Width ' + width * imageScale +
+      ' /Height ' + height * imageScale + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter ' + imageFilter + ' /Length ' +
       image.length + ' >>\nstream\n');
     write(image);
     write('\nendstream\nendobj\n');
