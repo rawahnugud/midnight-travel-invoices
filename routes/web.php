@@ -79,6 +79,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/settings/bank-signature', [BankSignatureController::class, 'update'])->name('letters.signature.update');
         Route::delete('/settings/bank-signature', [BankSignatureController::class, 'destroy'])->name('letters.signature.remove');
         Route::post('/bank-letters/{letter}/signature', [BankSignatureController::class, 'apply'])->name('letters.signature.apply');
+        Route::delete('/letters/recycle-bin', [BankLetterController::class, 'emptyBin'])->name('letters.emptyBin');
+        Route::delete('/letters/recycle-bin/{letter}', [BankLetterController::class, 'purge'])->withTrashed()->name('letters.purge');
         Route::put('/letters/access/{member}', [BankLetterController::class, 'access'])->name('letters.access');
         Route::post('/invoices/{invoice}/payments/{payment}/reverse', [PaymentController::class, 'reverse'])
             ->scopeBindings()->name('invoices.payments.reverse');
