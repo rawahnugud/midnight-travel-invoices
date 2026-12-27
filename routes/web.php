@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\BankLetterController;
+use App\Http\Controllers\BankSignatureController;
 use App\Http\Controllers\BusinessSettingsController;
 use App\Http\Controllers\ClientStatementController;
 use App\Http\Controllers\CustomerBalanceController;
@@ -63,6 +64,10 @@ Route::middleware('auth')->group(function () {
         Route::get('/settings', fn () => view('settings'))->name('settings');
         Route::get('/recycle-bin', [InvoiceController::class, 'recycleBin'])->name('invoices.bin');
         Route::post('/invoices/{invoice}/restore', [InvoiceController::class, 'restore'])->name('invoices.restore');
+        Route::get('/settings/bank-signature', [BankSignatureController::class, 'edit'])->name('letters.signature');
+        Route::post('/settings/bank-signature', [BankSignatureController::class, 'update'])->name('letters.signature.update');
+        Route::delete('/settings/bank-signature', [BankSignatureController::class, 'destroy'])->name('letters.signature.remove');
+        Route::post('/bank-letters/{letter}/signature', [BankSignatureController::class, 'apply'])->name('letters.signature.apply');
         Route::get('/bank-letters/{letter}/copy', [BankLetterController::class, 'copy'])->name('letters.copy');
         Route::get('/bank-letters/{letter}/print', [BankLetterController::class, 'print'])->name('letters.print');
         Route::get('/bank-letters', [BankLetterController::class, 'index'])->name('letters.index');

@@ -5,6 +5,7 @@
 <div class="card">
   <div class="card-header section-banner">
     <h2>@include('partials.menu-icon', ['icon' => 'bank'])<span>{{ __('letters.menu') }}</span> <span class="section-count">{{ number_format($letters->total()) }}</span></h2>
+    <a class="btn btn-outline btn-sm" href="{{ route('letters.signature') }}">{{ __('letters.signature') }}</a>
     <a class="btn btn-primary" href="{{ route('letters.create') }}">{{ __('letters.new') }}</a></div>
   <div class="card-body letter-list">
     @forelse($letters as $letter)
