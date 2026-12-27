@@ -36,6 +36,23 @@
     crop.getContext('2d').drawImage(surface,-x0,-y0);
     return crop;
   }
+  // Smooth small originals once before preview and PDF export. Some PDF
+  // viewers use nearest-neighbour scaling even with /Interpolate enabled.
+  function prepareStamp(source) {
+    const side = Math.max(source.width,source.height);
+    stampPpi = Math.round(side*72/stampSize);
+    const ratio = stampSize*4/side;
+    if (ratio <= 1) return source;
+    const target = document.createElement('canvas');
+    target.width = Math.round(source.width*ratio);
+    target.height = Math.round(source.height*ratio);
+    const ctx = target.getContext('2d');
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(source,0,0,target.width,target.height);
+    return target;
+  }
+  let stampPpi;
   const stampButton = byId('stamp');
   const stampInfo = document.createElement('small');
   stampInfo.setAttribute('role','status');
@@ -218,7 +235,7 @@
       } else if (action === 'stamp') {
         if (stamp) stamp = null;
         else {
-          try { stamp = trimMark(await image(data.stamp)); }
+          try { stamp = prepareStamp(trimMark(await image(data.stamp))); }
           catch {
             warning.querySelector('span').textContent = data.stampError;
             warning.hidden = false;
@@ -262,8 +279,8 @@
         stampButton.disabled = !rendered.length;
         stampInfo.hidden = !stamp;
         if (stamp) {
-          const ppi = Math.round(Math.max(stamp.width,stamp.height)*72/stampSize);
-          stampInfo.textContent = rtl ? 'دقة الختم عند الطباعة ' + ppi + ' بكسل لكل بوصة' : 'Stamp at print size · ' + ppi + ' ppi';
+          const ppi = stampPpi;
+          stampInfo.textContent = rtl ? 'دقة الختم الأصلي عند الطباعة ' + ppi + ' بكسل لكل بوصة' : 'Original stamp at print size · ' + ppi + ' ppi';
           if (ppi < 300) stampInfo.textContent += rtl
             ? ' — للحصول على ختم أوضح، ارفع صورة أصلية بدقة أعلى في إعدادات الشركة.'
             : ' — For sharper print, upload a higher-resolution original in business settings.';

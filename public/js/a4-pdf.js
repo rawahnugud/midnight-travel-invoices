@@ -49,7 +49,7 @@ window.midnightA4Pdf = function (pages, link, {scale = 3, lossless = false, seal
   if (seal) {
     offsets[sealId] = offset;
     write(sealId + ' 0 obj\n<< /Type /XObject /Subtype /Image /Width ' + seal.width +
-      ' /Height ' + seal.height + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Interpolate false' +
+      ' /Height ' + seal.height + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Interpolate true' +
       (lossless ? ' /Filter /FlateDecode' : '') + ' /Length ' + seal.bytes.length + ' >>\nstream\n');
     write(seal.bytes);
     write('\nendstream\nendobj\n');
