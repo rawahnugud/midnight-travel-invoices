@@ -1,5 +1,5 @@
 // A4 pages with one JPEG or deflated RGB stream each and an optional invoice verification link.
-window.midnightA4Pdf = function (pages, link, {scale = 3, lossless = false} = {}) {
+window.midnightA4Pdf = function (pages, link, {scale = 3, lossless = false, seal = null} = {}) {
   const width = 595, height = 842;
   const filter = lossless ? '/FlateDecode' : '/DCTDecode';
   const chunks = [], offsets = [0];
@@ -23,14 +23,20 @@ window.midnightA4Pdf = function (pages, link, {scale = 3, lossless = false} = {}
     if (!['https:', 'http:'].includes(url.protocol)) throw Error('Invalid verification URL');
     uri = url.href.replace(/[\\()]/g, '\\$&');
   }
+  const sealId = 3 + pages.length * 3;
   pages.forEach((image, i) => {
     const id = 3 + i * 3;
     const annotation = link && i === link.page
       ? '/Annots [<< /Type /Annot /Subtype /Link /Border [0 0 0] /Rect [' + link.rect.join(' ') +
         '] /A << /S /URI /URI (' + uri + ') >> >>]' : '';
+    const stamped = seal && i === pages.length - 1;
+    const resource = stamped ? ' /Seal ' + sealId + ' 0 R' : '';
     object(id, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + width + ' ' + height +
-      '] /Resources << /XObject << /Im ' + (id + 2) + ' 0 R >> >> /Contents ' + (id + 1) + ' 0 R ' + annotation + ' >>');
-    const draw = 'q ' + width + ' 0 0 ' + height + ' 0 0 cm /Im Do Q\n';
+      '] /Resources << /XObject << /Im ' + (id + 2) + ' 0 R' + resource + ' >> >> /Contents ' + (id + 1) + ' 0 R ' + annotation + ' >>');
+    let draw = 'q ' + width + ' 0 0 ' + height + ' 0 0 cm /Im Do Q\n';
+    if (stamped) {
+      draw += 'q ' + [seal.w,0,0,seal.h,seal.x,height-seal.y-seal.h].map(v=>v.toFixed(4)).join(' ') + ' cm /Seal Do Q\n';
+    }
     object(id + 1, '<< /Length ' + draw.length + ' >>\nstream\n' + draw + 'endstream');
     offsets[id + 2] = offset;
     write((id + 2) + ' 0 obj\n<< /Type /XObject /Subtype /Image /Width ' + width * scale +
@@ -39,6 +45,15 @@ window.midnightA4Pdf = function (pages, link, {scale = 3, lossless = false} = {}
     write(image);
     write('\nendstream\nendobj\n');
   });
+  // Preserve the seal's own pixel grid even on JPEG fallback pages.
+  if (seal) {
+    offsets[sealId] = offset;
+    write(sealId + ' 0 obj\n<< /Type /XObject /Subtype /Image /Width ' + seal.width +
+      ' /Height ' + seal.height + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Interpolate false' +
+      (lossless ? ' /Filter /FlateDecode' : '') + ' /Length ' + seal.bytes.length + ' >>\nstream\n');
+    write(seal.bytes);
+    write('\nendstream\nendobj\n');
+  }
   const start = offset;
   write('xref\n0 ' + offsets.length + '\n0000000000 65535 f \n');
   offsets.slice(1).forEach(n => write(String(n).padStart(10, '0') + ' 00000 n \n'));

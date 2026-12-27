@@ -37,7 +37,12 @@
     return crop;
   }
   const stampButton = byId('stamp');
-  let logo, signature, stamp, rendered = [];
+  const stampInfo = document.createElement('small');
+  stampInfo.setAttribute('role','status');
+  stampInfo.hidden = true;
+  tools.append(stampInfo);
+  const stampSize = 84;
+  let logo, signature, stamp, placement, rendered = [];
 
   // Limit memory for large beneficiary lists on phones.
   const scale = article.querySelectorAll('tbody tr').length > 12 ||
@@ -182,7 +187,10 @@
       font(11,false);
       const roleWidth = ctx.measureText(text(article.querySelector('footer span'))).width;
       const offset = Math.min(407,Math.max(145,nameWidth,roleWidth)+15);
-      fit(stamp,margin+offset,y+30,92,92);
+      // Match the invoice footprint. Keep the native pixels out of the page raster.
+      const ratio = stampSize / Math.max(stamp.width,stamp.height);
+      const w = stamp.width*ratio, h = stamp.height*ratio;
+      placement = {x:left(margin+offset,w), y:y+34+(stampSize-h)/2, w, h};
     }
     if (autograph) fit(autograph,margin,y+34,145,50);
     label(text(article.querySelector('footer strong')),margin,y+94,stamp ? 392 : width,12,true);
@@ -223,7 +231,20 @@
       if (mode.value === 'branded' && data.logo && !logo) logo = await image(data.logo);
       rendered = compose(mode.value === 'branded',signature);
       const previews = await Promise.all(rendered.map(image));
-      pages.replaceChildren(...previews);
+      const sheets = previews.map(img => {
+        const sheet = document.createElement('div');
+        sheet.append(img);
+        return sheet;
+      });
+      if (stamp) {
+        const {x,y,w,h} = placement;
+        Object.assign(stamp.style, {
+          position:'absolute', left:x/595*100+'%', top:y/842*100+'%',
+          width:w/595*100+'%', height:h/842*100+'%'
+        });
+        sheets[sheets.length-1].append(stamp);
+      }
+      pages.replaceChildren(...sheets);
       article.hidden = true;
     } catch (err) {
       signature = stamp = null;
@@ -239,6 +260,14 @@
         stampButton.textContent = stamp ? data.removeStamp : data.applyStamp;
         stampButton.setAttribute('aria-pressed', String(!!stamp));
         stampButton.disabled = !rendered.length;
+        stampInfo.hidden = !stamp;
+        if (stamp) {
+          const ppi = Math.round(Math.max(stamp.width,stamp.height)*72/stampSize);
+          stampInfo.textContent = rtl ? 'دقة الختم عند الطباعة ' + ppi + ' بكسل لكل بوصة' : 'Stamp at print size · ' + ppi + ' ppi';
+          if (ppi < 300) stampInfo.textContent += rtl
+            ? ' — للحصول على ختم أوضح، ارفع صورة أصلية بدقة أعلى في إعدادات الشركة.'
+            : ' — For sharper print, upload a higher-resolution original in business settings.';
+        }
       }
       sign.disabled = download.disabled = !rendered.length;
     }
@@ -260,10 +289,12 @@
   // full-page pixel buffer, especially on mobile.
   async function compressPage(img, canvas) {
     const ctx = canvas.getContext('2d', {willReadFrequently:true});
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0,0,canvas.width,canvas.height);
     ctx.drawImage(img,0,0);
-    const stream = new CompressionStream('deflate');
-    const result = new Response(stream.readable).arrayBuffer();
-    const writer = stream.writable.getWriter();
+    const stream = lossless ? new CompressionStream('deflate') : null;
+    const result = stream ? new Response(stream.readable).arrayBuffer() : new ArrayBuffer(canvas.width*canvas.height*3);
+    const writer = stream?.writable.getWriter();
     for (let y=0; y<canvas.height; y+=128) {
       const rgba = ctx.getImageData(0,y,canvas.width,Math.min(128,canvas.height-y)).data;
       let j = 0;
@@ -272,9 +303,10 @@
         rgba[j++] = rgba[i+1];
         rgba[j++] = rgba[i+2];
       }
-      await writer.write(rgba.subarray(0,j));
+      if (writer) await writer.write(rgba.subarray(0,j));
+      else new Uint8Array(result,y*canvas.width*3,j).set(rgba.subarray(0,j));
     }
-    await writer.close();
+    await writer?.close();
     return new Uint8Array(await result);
   }
 
@@ -294,9 +326,15 @@
       } else {
         for (const src of rendered) bytes.push(Uint8Array.from(atob(src.split(',')[1]),c=>c.charCodeAt(0)));
       }
+      let seal = null;
+      if (stamp) {
+        canvas.width = stamp.width;
+        canvas.height = stamp.height;
+        seal = {...placement, width:stamp.width, height:stamp.height, bytes:await compressPage(stamp,canvas)};
+      }
       const link = document.createElement('a');
       link.download = filename();
-      link.href = URL.createObjectURL(window.midnightA4Pdf(bytes,null,{scale,lossless}));
+      link.href = URL.createObjectURL(window.midnightA4Pdf(bytes,null,{scale,lossless,seal}));
       document.body.append(link);
       link.click();
       link.remove();
