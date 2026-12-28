@@ -26,7 +26,7 @@
       <input type="hidden" name="revision" value="{{ old('revision',$letter->revision) }}">
     @endif
     @if(session('success'))<p role="status">{{ session('success') }}</p>@endif
-    @if($errors->any())<div role="alert">@foreach($errors->all() as $message)<p>{{ $message }}</p>@endforeach</div>@endif
+    @if($errors->any())<div class="alert alert-error" role="alert" tabindex="-1" autofocus>@foreach($errors->all() as $message)<p>{{ $message }}</p>@endforeach</div>@endif
     @include('transfers.actions', ['top'=>true])
     <div class="fields">
       <div class="form-group">
@@ -44,6 +44,7 @@
         <input id="reference" name="reference" dir="auto" maxlength="80" value="{{ old('reference',$data['reference'] ?? '') }}">
       </div>
     </div>
+    <p style="color:var(--text-muted);font-size:.9rem;margin-bottom:.8rem">{{ __('letters.preview_help') }}</p>
     <div class="fields">
       @foreach(['recipient'=>'recipient','subject'=>'letter_subject','greeting'=>'salutation'] as $field=>$label)
         <div class="form-group {{ $field==='greeting' ? 'full' : '' }}">

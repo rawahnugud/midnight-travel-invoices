@@ -57,7 +57,7 @@ class BankLetterController extends Controller
         $search = trim($filter['q'] ?? '');
         if ($search !== '') {
             $query->where(function ($q) use ($search) {
-                foreach (['recipient','bank','subject','reference'] as $field) {
+                foreach (['recipient','bank','subject','reference','greeting'] as $field) {
                     $q->orWhere('details->'.$field, 'like', '%'.$search.'%');
                 }
                 if (preg_match('/^#?([0-9]+)$/', $search, $match)) $q->orWhere('id', $match[1]);
@@ -196,7 +196,7 @@ class BankLetterController extends Controller
                 'type' => 'required|in:general',
                 'language' => 'required|in:en,ar',
                 'date' => 'required|date_format:Y-m-d',
-                'recipient' => "$presence|string|max:200",
+                'recipient' => 'nullable|string|max:200',
                 'reference' => 'nullable|string|max:80',
                 'subject' => "$presence|string|max:200",
                 'greeting' => 'nullable|string|max:200',
