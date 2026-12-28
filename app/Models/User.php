@@ -38,6 +38,14 @@ class User extends Authenticatable
         return $type === null || $this->letter_access === 'both' || $this->letter_access === $type;
     }
 
+    public function canManageLetter(BankLetter $letter): bool
+    {
+        return $this->isAdmin() || (
+            (int) $letter->created_by === (int) $this->id &&
+            $this->allowsLetters($letter->details['type'] ?? 'bank')
+        );
+    }
+
     public function invoices()
     {
         return $this->hasMany(Invoice::class, 'created_by');

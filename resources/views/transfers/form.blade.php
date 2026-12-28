@@ -12,6 +12,7 @@
     @endif
     @if(session('success'))<p role="status">{{ session('success') }}</p>@endif
     @if($errors->any())<div role="alert">@foreach($errors->all() as $message)<p>{{ $message }}</p>@endforeach</div>@endif
+    @include('transfers.actions', ['top'=>true])
     <div class="form-row two-cols">
       <div class="form-group"><label for="letter-language">{{ __('letters.language') }}</label>
         <select id="letter-language" name="language">@foreach(['en'=>'English','ar'=>'العربية'] as $code=>$label)<option value="{{ $code }}" @selected(old('language', $data['language'] ?? app()->getLocale()) === $code)>{{ $label }}</option>@endforeach</select>
@@ -34,11 +35,7 @@
     </div>
     <template id="beneficiary-template">@include('transfers.row', ['index'=>'INDEX', 'row'=>[]])</template>
     <button type="button" class="btn btn-outline" id="add-beneficiary">{{ __('letters.add') }}</button>
-    <div class="form-actions">
-      @if($letter->exists)<a class="btn btn-outline" href="{{ route('letters.copy', $letter) }}">{{ __('letters.copy') }}</a>@endif
-      <button name="action" value="save" class="btn btn-primary">{{ __('letters.save') }}</button>
-      <button name="action" value="print" class="btn btn-outline">{{ __('letters.preview') }}</button>
-    </div>
+    @include('transfers.actions', ['top'=>false])
   </form>
 </div>
 <script>
