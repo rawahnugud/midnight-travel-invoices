@@ -118,7 +118,7 @@
       @php $general = ($letter->details['type'] ?? 'bank') === 'general'; @endphp
       <div class="letter-entry">
         <div class="info">
-          <strong><bdi>#{{ $letter->id }}</bdi> · <bdi>{{ $letter->details['recipient'] ?? $letter->details['bank'] ?? __('letters.new') }}</bdi></strong>
+          <strong><bdi>#{{ $letter->id }}</bdi> · <bdi>{{ $letter->details['recipient'] ?? $letter->details['bank'] ?? $letter->details['greeting'] ?? __('letters.new') }}</bdi></strong>
           @if($general)<div dir="auto">{{ $letter->details['subject'] ?? '' }}</div>@endif
           <div class="letter-meta">
             <span class="tag {{ $general ? 'general' : '' }}">{{ __($general ? 'letters.general_letter' : 'letters.bank_letter') }}</span>

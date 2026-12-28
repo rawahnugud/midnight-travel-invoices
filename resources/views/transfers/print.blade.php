@@ -62,7 +62,7 @@
      data-url="{{ route('letters.signature.apply',$letter) }}" data-token="{{ csrf_token() }}" data-revision="{{ $letter->revision }}"
      data-stamp="{{ $personalStamp ?? $business->stamp_url }}" data-stamp-error="{{ __('letters.stamp_error') }}"
      data-apply-stamp="{{ __('letters.stamp') }}" data-remove-stamp="{{ __('letters.unstamp') }}"
-     data-confirm="{{ $general ? __('letters.confirm_general', ['name'=>$data['signer'], 'recipient'=>$data['recipient']]) : __('letters.confirm_sign', ['name'=>$data['signer'], 'amount'=>\App\Support\TransferAmount::display($total)]) }}"
+     data-confirm="{{ $general ? (empty($data['recipient']) ? __('letters.confirm_open', ['name'=>$data['signer'], 'subject'=>$data['subject']]) : __('letters.confirm_general', ['name'=>$data['signer'], 'recipient'=>$data['recipient']])) : __('letters.confirm_sign', ['name'=>$data['signer'], 'amount'=>\App\Support\TransferAmount::display($total)]) }}"
      data-add="{{ __('letters.sign') }}" data-remove="{{ __('letters.unsign') }}"
      data-signed="{{ __('letters.signed') }}" data-unsigned="{{ __('letters.unsigned') }}"
      data-error="{{ __('letters.failed') }}" data-conflict="{{ __('letters.changed') }}" data-missing="{{ __('letters.missing') }}"
@@ -108,7 +108,9 @@
     @if(!empty($data['reference']))
       <p>{{ __('letters.reference') }} · <bdi>{{ $data['reference'] }}</bdi></p>
     @endif
-    <p>{{ $data['recipient'] }}</p>
+    @if(!empty($data['recipient']))
+      <p>{{ $data['recipient'] }}</p>
+    @endif
     <h1>{{ $data['subject'] }}</h1>
     @if(!empty($data['greeting']))
       <p>{{ $data['greeting'] }}</p>
