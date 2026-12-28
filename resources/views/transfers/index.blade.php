@@ -40,9 +40,7 @@
 <div class="card correspondence">
   <div class="card-header section-banner">
     <h2>@include('partials.menu-icon', ['icon'=>'letters'])<span>{{ __('letters.menu') }}</span></h2>
-    @if($actor->isAdmin())
-      <a class="btn btn-outline btn-sm" href="{{ route('letters.signature') }}">{{ __('letters.signature') }}</a>
-    @endif
+    <a class="btn btn-outline btn-sm" href="{{ route('letters.signature') }}">{{ __('letters.signature') }}</a>
   </div>
   @if($actor->isAdmin())
     <details @if(session()->has('access_saved') || $errors->has('access')) open @endif>
@@ -55,7 +53,11 @@
         <form class="letter-row" method="post" action="{{ route('letters.access',$member) }}">
           @csrf
           @method('PUT')
-          <label for="access-{{ $member->id }}"><bdi>{{ $member->username }}</bdi></label>
+          <label for="access-{{ $member->id }}"><bdi>{{ $member->username }}</bdi>
+            @if($member->allowsLetters() && !$member->letter_granted_by)
+              <small>{{ __('letters.assign_signature') }}</small>
+            @endif
+          </label>
           <select name="access" id="access-{{ $member->id }}">
             @foreach(['off'=>'off','general'=>'allow_general','bank'=>'allow_bank','both'=>'both'] as $value=>$label)
               <option value="{{ $value }}" @selected($member->letter_access === $value)>{{ __('letters.'.$label) }}</option>
@@ -107,7 +109,7 @@
     </a>
     @if($snapshot && $snapshot['count'] && $snapshot['count'] === $letters->total())
       <button type="button" class="btn btn-outline trash empty-bin" data-purge="{{ route('letters.emptyBin') }}"
-        data-prompt="{{ __('letters.empty_prompt',['count'=>$snapshot['count']]) }}"
+        data-prompt="{{ __($actor->isAdmin() ? 'letters.empty_prompt' : 'letters.personal_empty',['count'=>$snapshot['count']]) }}"
         data-snapshot="{{ $snapshot['key'] }}">{{ __('letters.empty_bin') }}</button>
     @endif
   </div>
@@ -146,7 +148,7 @@
             <input type="hidden" name="revision" value="{{ $letter->revision }}">
             <button type="submit" class="btn {{ $bin ? 'btn-primary' : 'btn-outline trash' }}">{{ __($bin ? 'letters.restore' : 'letters.delete') }}</button>
           </form>
-          @if($bin && $actor->isAdmin())
+          @if($bin)
             <button type="button" class="btn btn-outline trash"
               data-purge="{{ route('letters.purge',['letter'=>$letter]+request()->only('q','kind')) }}"
               data-revision="{{ $letter->revision }}" data-prompt="{{ __('letters.purge_prompt',['id'=>$letter->id]) }}">
@@ -160,7 +162,7 @@
     @endforelse
     {{ $letters->links('pagination.default') }}
   </div>
-  @if($bin && $actor->isAdmin())
+  @if($bin)
     <dialog class="purge-box" id="letter-purge" aria-labelledby="purge-message">
       <form method="post">
         @csrf

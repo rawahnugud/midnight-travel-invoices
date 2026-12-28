@@ -59,13 +59,11 @@
   <a href="{{ route('dashboard') }}">{{ __('messages.nav_dashboard') }}</a>
 </nav>
 <nav id="tools"
-     @if(auth()->user()->isAdmin())
      data-url="{{ route('letters.signature.apply',$letter) }}" data-token="{{ csrf_token() }}" data-revision="{{ $letter->revision }}"
-     data-stamp="{{ $business->stamp_url }}" data-stamp-error="{{ __('letters.stamp_error') }}"
+     data-stamp="{{ $personalStamp ?? $business->stamp_url }}" data-stamp-error="{{ __('letters.stamp_error') }}"
      data-apply-stamp="{{ __('letters.stamp') }}" data-remove-stamp="{{ __('letters.unstamp') }}"
      data-confirm="{{ $general ? __('letters.confirm_general', ['name'=>$data['signer'], 'recipient'=>$data['recipient']]) : __('letters.confirm_sign', ['name'=>$data['signer'], 'amount'=>\App\Support\TransferAmount::display($total)]) }}"
      data-add="{{ __('letters.sign') }}" data-remove="{{ __('letters.unsign') }}"
-     @endif
      data-signed="{{ __('letters.signed') }}" data-unsigned="{{ __('letters.unsigned') }}"
      data-error="{{ __('letters.failed') }}" data-conflict="{{ __('letters.changed') }}" data-missing="{{ __('letters.missing') }}"
      data-logo="{{ $business->logo_path ? url($business->logo_path) : '' }}" data-company="{{ $business->company_name }}"
@@ -78,18 +76,16 @@
     <option value="branded">{{ __('letters.branded') }}</option>
     <option value="paper">{{ __('letters.paper') }}</option>
   </select>
-  @if(auth()->user()->isAdmin())
   <button type="button" id="sign" hidden>{{ __('letters.sign') }}</button>
-  @if($business->stamp_url)
+  @if($personalStamp || $business->stamp_url)
     <button type="button" id="stamp" hidden aria-pressed="false">{{ __('letters.stamp') }}</button>
   @else
-    <a href="{{ route('settings.business.edit') }}">{{ __('letters.setup_stamp') }}</a>
-  @endif
+    <a href="{{ route('letters.signature') }}">{{ __('letters.setup_stamp') }}</a>
   @endif
   <button type="button" id="download" hidden>{{ __('letters.pdf') }}</button>
   <button type="button" onclick="window.print()">{{ __('messages.print') }}</button>
   <span role="status" id="state">{{ __('letters.busy') }}</span>
-  <div id="warning" role="alert" hidden><span></span> @if(auth()->user()->isAdmin())<a href="{{ route('letters.signature') }}">{{ __('letters.signature') }}</a>@endif</div>
+  <div id="warning" role="alert" hidden><span></span> <a href="{{ route('letters.signature') }}">{{ __('letters.signature') }}</a></div>
 </nav>
 <fieldset id="documents" hidden
   data-up="{{ __('letters.up') }}" data-down="{{ __('letters.down') }}" data-remove="{{ __('letters.remove_file') }}"

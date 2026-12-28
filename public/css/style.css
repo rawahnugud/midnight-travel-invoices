@@ -1050,3 +1050,13 @@ a.pagination-link:hover { background: var(--mt-off-white); color: var(--mt-dark)
   .office :is(.invoice-search-row, #record-payment, #receipt-correction) .btn { width:100%; }
   .office #record-payment .form-row { display:grid; grid-template-columns:minmax(0,1fr); }
 }
+
+/* Keep the same submit actions within reach on short and long letter forms. */
+.office .letter-controls { display:flex; flex-wrap:wrap; align-items:center; gap:.65rem; }
+.office .letter-controls-top { justify-content:flex-end; margin-bottom:1.15rem; }
+.office .letter-controls .btn { display:inline-flex; justify-content:center; align-items:center; min-height:44px; }
+@media (max-width: 600px) {
+  .office .letter-controls { flex-direction:row; }
+  .office .letter-controls .btn { flex:1 1 auto; width:auto; white-space:normal; }
+  .office .letter-controls a.btn { flex-basis:100%; }
+}

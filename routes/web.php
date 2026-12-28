@@ -43,6 +43,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/invoices/{invoice}/payments/{payment}', [PaymentController::class, 'show'])
         ->scopeBindings()->name('invoices.payments.show');
     Route::middleware('role:admin,staff')->group(function () {
+        Route::get('/settings/bank-signature', [BankSignatureController::class, 'edit'])->name('letters.signature');
+        Route::post('/settings/bank-signature', [BankSignatureController::class, 'update'])->name('letters.signature.update');
+        Route::delete('/settings/bank-signature', [BankSignatureController::class, 'destroy'])->name('letters.signature.remove');
+        Route::post('/bank-letters/{letter}/signature', [BankSignatureController::class, 'apply'])->name('letters.signature.apply');
+        Route::delete('/letters/recycle-bin', [BankLetterController::class, 'emptyBin'])->name('letters.emptyBin');
+        Route::delete('/letters/recycle-bin/{letter}', [BankLetterController::class, 'purge'])->withTrashed()->name('letters.purge');
         Route::get('/bank-letters/{letter}/copy', [BankLetterController::class, 'copy'])->name('letters.copy');
         Route::get('/bank-letters/{letter}/print', [BankLetterController::class, 'print'])->name('letters.print');
         Route::get('/bank-letters', [BankLetterController::class, 'index'])->name('letters.index');
@@ -75,12 +81,6 @@ Route::middleware('auth')->group(function () {
         Route::get('/settings', fn () => view('settings'))->name('settings');
         Route::get('/recycle-bin', [InvoiceController::class, 'recycleBin'])->name('invoices.bin');
         Route::post('/invoices/{invoice}/restore', [InvoiceController::class, 'restore'])->name('invoices.restore');
-        Route::get('/settings/bank-signature', [BankSignatureController::class, 'edit'])->name('letters.signature');
-        Route::post('/settings/bank-signature', [BankSignatureController::class, 'update'])->name('letters.signature.update');
-        Route::delete('/settings/bank-signature', [BankSignatureController::class, 'destroy'])->name('letters.signature.remove');
-        Route::post('/bank-letters/{letter}/signature', [BankSignatureController::class, 'apply'])->name('letters.signature.apply');
-        Route::delete('/letters/recycle-bin', [BankLetterController::class, 'emptyBin'])->name('letters.emptyBin');
-        Route::delete('/letters/recycle-bin/{letter}', [BankLetterController::class, 'purge'])->withTrashed()->name('letters.purge');
         Route::put('/letters/access/{member}', [BankLetterController::class, 'access'])->name('letters.access');
         Route::post('/invoices/{invoice}/payments/{payment}/reverse', [PaymentController::class, 'reverse'])
             ->scopeBindings()->name('invoices.payments.reverse');

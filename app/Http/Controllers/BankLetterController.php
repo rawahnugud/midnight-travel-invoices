@@ -15,6 +15,7 @@ class BankLetterController extends Controller
     {
         abort_unless($request->user()->isAdmin() && $member->isStaff(), 403);
         $member->letter_access = $request->validate(['access' => 'required|in:off,general,bank,both'])['access'];
+        $member->letter_granted_by = $member->letter_access === 'off' ? null : $request->user()->id;
         $member->save();
 
         return redirect()->route('letters.index')->with('access_saved', $member->username);
@@ -22,11 +23,21 @@ class BankLetterController extends Controller
 
     private function checkLetter(BankLetter $letter): void
     {
-        $actor = auth()->user();
-        abort_unless($actor->isAdmin() || (
-            (int) $letter->created_by === (int) $actor->id &&
-            $actor->allowsLetters($letter->details['type'] ?? 'bank')
-        ), 403);
+        abort_unless(auth()->user()->canManageLetter($letter), 403);
+    }
+
+    private function visibleLetters(User $actor)
+    {
+        abort_unless($actor->allowsLetters(), 403);
+        $query = BankLetter::query();
+        if (!$actor->isAdmin()) {
+            $query->where('created_by', $actor->id);
+            if (!$actor->allowsLetters('bank')) $query->where('details->type', 'general');
+            if (!$actor->allowsLetters('general')) {
+                $query->where(fn ($q) => $q->whereNull('details->type')->orWhere('details->type', 'bank'));
+            }
+        }
+        return $query;
     }
 
     public function index(Request $request)
@@ -34,17 +45,13 @@ class BankLetterController extends Controller
         $actor = $request->user();
         abort_unless($actor->allowsLetters(), 403);
         $staff = $actor->isAdmin() ? User::where('role', 'staff')->orderBy('username')->get() : collect();
-        $query = BankLetter::query();
-        if (!$actor->isAdmin()) {
-            $query->where('created_by', $actor->id);
-        }
+        $query = $this->visibleLetters($actor);
         $filter = $request->validate([
             'kind' => 'nullable|in:general,bank',
             'q' => 'nullable|string|max:150',
         ]);
         $kind = $filter['kind'] ?? null;
-        if (!$actor->allowsLetters('bank')) $kind = 'general';
-        if (!$actor->allowsLetters('general')) $kind = 'bank';
+        if (!$actor->allowsLetters($kind)) $kind = null;
         if ($kind === 'general') $query->where('details->type', 'general');
         if ($kind === 'bank') $query->where(fn ($q) => $q->whereNull('details->type')->orWhere('details->type', 'bank'));
         $search = trim($filter['q'] ?? '');
@@ -60,9 +67,9 @@ class BankLetterController extends Controller
         $other = clone $query;
         if ($bin) $query->onlyTrashed();
         else $other->onlyTrashed();
-        // Only offer a whole-bin action on an unfiltered admin view.
-        $snapshot = $bin && $actor->isAdmin() && $kind === null && $search === ''
-            ? $this->binSnapshot() : null;
+        // Only offer a whole-bin action on an unfiltered view.
+        $snapshot = $bin && $kind === null && $search === ''
+            ? $this->binSnapshot($actor) : null;
         $otherCount = $other->count();
         $letters = $query->latest($bin ? 'deleted_at' : 'updated_at')->orderByDesc('id')->paginate(20)->withQueryString();
         $authors = $actor->isAdmin()
@@ -71,15 +78,15 @@ class BankLetterController extends Controller
         return view('transfers.index', compact('actor','staff','letters','authors','kind','search','bin','otherCount','snapshot'));
     }
 
-    private function binSnapshot(): array
+    private function binSnapshot(User $actor): array
     {
-        $rows = BankLetter::onlyTrashed()->orderBy('id')->pluck('revision', 'id');
+        $rows = $this->visibleLetters($actor)->onlyTrashed()->orderBy('id')->pluck('revision', 'id');
         return ['count' => $rows->count(), 'key' => hash('sha256', $rows->toJson())];
     }
 
     public function purge(Request $request, BankLetter $letter)
     {
-        abort_unless($request->user()->isAdmin(), 403);
+        $this->checkLetter($letter);
         abort_unless($letter->trashed(), 404);
         $input = $request->validate(['revision' => 'required|integer|min:1', 'confirm' => 'accepted']);
         $removed = BankLetter::onlyTrashed()->whereKey($letter->id)
@@ -92,14 +99,15 @@ class BankLetterController extends Controller
 
     public function emptyBin(Request $request)
     {
-        abort_unless($request->user()->isAdmin(), 403);
+        $actor = $request->user();
+        abort_unless($actor->allowsLetters(), 403);
         $input = $request->validate(['confirm'=>'accepted', 'snapshot'=>'required|string|size:64']);
-        $removed = DB::transaction(function () use ($input) {
+        $removed = DB::transaction(function () use ($input, $actor) {
             // SQLite keeps this read and delete in the same transaction. Recheck
             // even when the count is unchanged (a different letter may have been deleted).
-            $current = $this->binSnapshot();
+            $current = $this->binSnapshot($actor);
             if (!$current['count'] || $current['key'] !== $input['snapshot']) return 0;
-            return BankLetter::onlyTrashed()->toBase()->delete();
+            return $this->visibleLetters($actor)->onlyTrashed()->toBase()->delete();
         }, 3);
         if (!$removed) return back()->withErrors(['bin' => __('letters.bin_changed')]);
 
@@ -259,6 +267,7 @@ class BankLetterController extends Controller
             unset($row);
         }
         app()->setLocale($data['language']);
-        return response()->view('transfers.print', compact('letter', 'data', 'total', 'general'))->header('Cache-Control', 'private, no-store');
+        $personalStamp = \App\Support\LetterMarks::image(auth()->user(), 'stamp');
+        return response()->view('transfers.print', compact('letter', 'data', 'total', 'general', 'personalStamp'))->header('Cache-Control', 'private, no-store');
     }
 }
